@@ -159,6 +159,48 @@ ollama serve
 
 ---
 
+## 疑難排解
+
+### Ollama 出現 `Failed to fetch`
+
+這是 Ollama 的 CORS（跨來源資源共用）限制造成的。Ollama 預設不允許跨來源請求，當瀏覽器（特別是 GitHub Pages 的 HTTPS 頁面）嘗試呼叫本地 Ollama API 時會被擋下。
+
+**解決方法**：設定 `OLLAMA_ORIGINS` 環境變數允許跨來源連線。
+
+**Windows（PowerShell）**
+```powershell
+# 臨時設定
+$env:OLLAMA_ORIGINS="*"
+ollama serve
+
+# 永久設定
+[System.Environment]::SetEnvironmentVariable('OLLAMA_ORIGINS', '*', 'User')
+```
+
+**macOS / Linux**
+```bash
+OLLAMA_ORIGINS="*" ollama serve
+```
+
+**macOS（永久設定）**
+```bash
+launchctl setenv OLLAMA_ORIGINS "*"
+```
+
+設定後重啟 Ollama 服務即可。
+
+> 安全提醒：`OLLAMA_ORIGINS="*"` 允許所有來源連線，適合個人或內網環境。若是正式部署，建議改為指定來源，例如 `OLLAMA_ORIGINS="https://你的網域"`。
+
+### 透過 HTTPS 存取本地 Ollama 被封鎖
+
+GitHub Pages 是 HTTPS，瀏覽器安全限制會封鎖 HTTPS 頁面呼叫 HTTP 的本地端點（Mixed Content）。
+
+**解決方法**：
+- 將 `index.html` 下載後在本機直接開啟（`file://` 或 `http://localhost`）
+- 或為 Ollama Server 設定 HTTPS 反向代理
+
+---
+
 ## 授權
 
 MIT License — 自由使用、修改、商業用途均可

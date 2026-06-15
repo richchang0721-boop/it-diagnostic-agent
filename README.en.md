@@ -159,6 +159,48 @@ ollama serve
 
 ---
 
+## Troubleshooting
+
+### Ollama `Failed to fetch`
+
+This is caused by Ollama's CORS (Cross-Origin Resource Sharing) restriction. By default Ollama blocks cross-origin requests, so when the browser (especially an HTTPS GitHub Pages page) tries to call the local Ollama API, it gets blocked.
+
+**Solution**: Set the `OLLAMA_ORIGINS` environment variable to allow cross-origin connections.
+
+**Windows (PowerShell)**
+```powershell
+# Temporary
+$env:OLLAMA_ORIGINS="*"
+ollama serve
+
+# Permanent
+[System.Environment]::SetEnvironmentVariable('OLLAMA_ORIGINS', '*', 'User')
+```
+
+**macOS / Linux**
+```bash
+OLLAMA_ORIGINS="*" ollama serve
+```
+
+**macOS (permanent)**
+```bash
+launchctl setenv OLLAMA_ORIGINS "*"
+```
+
+Restart the Ollama service after setting it.
+
+> Security note: `OLLAMA_ORIGINS="*"` allows all origins, fine for personal or internal network use. For production, specify the origin instead, e.g. `OLLAMA_ORIGINS="https://your-domain"`.
+
+### Local Ollama blocked over HTTPS
+
+GitHub Pages serves over HTTPS, and browser security blocks HTTPS pages from calling HTTP local endpoints (Mixed Content).
+
+**Solution**:
+- Download `index.html` and open it locally (`file://` or `http://localhost`)
+- Or set up an HTTPS reverse proxy for your Ollama server
+
+---
+
 ## License
 
 MIT License — free to use, modify, and use commercially
