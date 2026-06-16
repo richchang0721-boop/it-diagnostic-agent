@@ -819,6 +819,17 @@ body.light .guide-tech-detail code,.body.light .guide-result code{background:#e8
     <!-- Data Export -->
     <div class="provider-form" id="form-data" style="display:none">
       <button id="btn-export-json" onclick="exportJSON()" style="width:100%;padding:10px 0;background:var(--accent);color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:14px"></button>
+      <input type="file" id="import-file-input" accept=".json" style="display:none" onchange="handleImportFile(this.files[0]);this.value=''">
+      <button id="btn-import-json" onclick="importJSON()" style="width:100%;margin-top:8px;padding:10px 0;background:rgba(255,255,255,0.06);color:var(--text2);border:1px solid rgba(255,255,255,0.12);border-radius:6px;cursor:pointer;font-size:14px"></button>
+      <div id="import-confirm-area" style="display:none;margin-top:10px;padding:10px;border:1px solid rgba(255,200,0,0.3);border-radius:6px;background:rgba(255,200,0,0.05)">
+        <div id="import-filename" style="font-size:12px;color:var(--text2);margin-bottom:4px;word-break:break-all"></div>
+        <div id="import-warning" style="font-size:12px;color:#ffca28;margin-bottom:8px"></div>
+        <div style="display:flex;gap:8px">
+          <button id="btn-import-confirm" onclick="confirmImport()" style="flex:1;padding:7px 0;background:rgba(255,200,0,0.15);color:#ffca28;border:1px solid rgba(255,200,0,0.4);border-radius:6px;cursor:pointer;font-size:13px"></button>
+          <button id="btn-import-cancel" onclick="cancelImport()" style="flex:1;padding:7px 0;background:rgba(255,255,255,0.06);color:var(--text2);border:1px solid rgba(255,255,255,0.12);border-radius:6px;cursor:pointer;font-size:13px"></button>
+        </div>
+      </div>
+      <div id="import-feedback" style="display:none;margin-top:8px;font-size:12px;padding:6px 10px;border-radius:4px"></div>
     </div>
 
     <div class="modal-note" id="modal-note"></div>
