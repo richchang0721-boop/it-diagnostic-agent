@@ -997,6 +997,8 @@ let chatHistory = [];
 let sessionHistory = JSON.parse(localStorage.getItem('it_hist') || '[]');
 let isLoading = false;
 let modalTab = 'claude';
+let activeGuides;
+let pendingImportData = null;
 
 // Provider configs
 const providers = {
