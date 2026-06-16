@@ -374,6 +374,7 @@ body.light .guide-tech-detail code,.body.light .guide-result code{background:#e8
       <div class="status-dot" id="statusDot"></div>
       <span id="statusText"></span>
     </div>
+    <button class="btn-topbar" onclick="toggleEditorMode()" id="btnEditor" title="編輯模式"></button>
     <select class="btn-topbar" id="modelSelect" onchange="switchProvider(this.value)" style="cursor:pointer;padding:5px 8px">
       <option value="claude">Claude</option>
       <option value="gemini">Gemini</option>
@@ -672,6 +673,54 @@ body.light .guide-tech-detail code,.body.light .guide-result code{background:#e8
         <div class="chat-hint" id="chatHint"></div>
       </div>
     </div>
+
+    <!-- EDITOR PANEL -->
+    <div id="editor-panel" style="display:none;flex-direction:column;overflow:hidden;padding:18px 20px;background:var(--bg2);border-right:1px solid var(--border1)">
+      <div class="tab-row">
+        <button class="tab active" onclick="switchEditorTab('guides',this)" id="editor-tab-guides"></button>
+        <button class="tab" onclick="switchEditorTab('cards',this)" id="editor-tab-cards"></button>
+      </div>
+      <div id="editor-content-guides" style="flex:1;overflow-y:auto">
+        <div class="tab-row" style="margin-bottom:12px">
+          <button class="tab active" onclick="switchGuideDevice('server',this)" id="editor-dev-server"></button>
+          <button class="tab" onclick="switchGuideDevice('network',this)" id="editor-dev-network"></button>
+          <button class="tab" onclick="switchGuideDevice('printer',this)" id="editor-dev-printer"></button>
+        </div>
+        <div id="editor-step-list" style="margin-bottom:12px"></div>
+        <div id="editor-step-form"></div>
+        <button onclick="editorAddStep()" style="margin-top:12px;width:100%;padding:8px 0;background:rgba(0,212,170,0.1);color:var(--accent);border:1px solid rgba(0,212,170,0.3);border-radius:6px;cursor:pointer;font-size:13px" id="editor-add-step-btn"></button>
+        <div id="editor-step-delete-confirm" style="display:none;margin-top:10px;padding:10px;border:1px solid rgba(255,68,68,0.3);border-radius:6px;background:rgba(255,68,68,0.05)">
+          <div id="editor-delete-warn-text" style="font-size:12px;color:#ff6b6b;margin-bottom:8px"></div>
+          <div style="display:flex;gap:8px">
+            <button onclick="editorConfirmDeleteStep()" style="flex:1;padding:7px 0;background:rgba(255,68,68,0.15);color:#ff6b6b;border:1px solid rgba(255,68,68,0.4);border-radius:6px;cursor:pointer;font-size:13px" id="editor-delete-confirm-btn"></button>
+            <button onclick="editorCancelDeleteStep()" style="flex:1;padding:7px 0;background:transparent;color:var(--text2);border:1px solid var(--border2);border-radius:6px;cursor:pointer;font-size:13px" id="editor-delete-cancel-btn"></button>
+          </div>
+        </div>
+      </div>
+      <div id="editor-content-cards" style="display:none;flex:1;overflow-y:auto">
+        <div id="editor-card-form"></div>
+      </div>
+      <div style="margin-top:16px;border-top:1px solid var(--border1);padding-top:12px">
+        <button onclick="editorShowResetConfirm()" style="width:100%;padding:8px 0;background:transparent;color:#ff6b6b;border:1px solid rgba(255,68,68,0.4);border-radius:6px;cursor:pointer;font-size:13px" id="editor-reset-btn"></button>
+        <div id="editor-reset-confirm" style="display:none;margin-top:8px;padding:10px;border:1px solid rgba(255,68,68,0.3);border-radius:6px;background:rgba(255,68,68,0.05)">
+          <div id="editor-reset-warn-text" style="font-size:12px;color:#ff6b6b;margin-bottom:8px"></div>
+          <div style="display:flex;gap:8px">
+            <button onclick="editorResetToDefaults()" style="flex:1;padding:7px 0;background:rgba(255,68,68,0.15);color:#ff6b6b;border:1px solid rgba(255,68,68,0.4);border-radius:6px;cursor:pointer;font-size:13px" id="editor-reset-confirm-btn"></button>
+            <button onclick="editorHideResetConfirm()" style="flex:1;padding:7px 0;background:transparent;color:var(--text2);border:1px solid var(--border2);border-radius:6px;cursor:pointer;font-size:13px" id="editor-reset-cancel-btn"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PREVIEW PANEL -->
+    <div id="preview-panel" style="display:none;flex-direction:column;overflow:hidden;width:380px;border-left:1px solid var(--border1);background:var(--bg1)">
+      <div style="padding:12px 16px;border-bottom:1px solid var(--border1);font-size:12px;font-family:var(--mono);color:var(--text3)" id="editor-preview-title"></div>
+      <div id="editor-preview-content" style="flex:1;overflow-y:auto;padding:16px"></div>
+      <div style="padding:12px 16px;border-top:1px solid var(--border1)">
+        <button onclick="exportJSON()" style="width:100%;padding:9px 0;background:var(--accent);color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:13px" id="editor-export-btn"></button>
+      </div>
+    </div>
+
   </div>
 </main>
 </div>
@@ -918,7 +967,44 @@ const I = {
     importOk:'✓ 匯入成功',
     importErrJson:'錯誤：無效的 JSON 格式',
     importErrVersion:'錯誤：版本不符（需要版本 1）',
-    importErrFields:'錯誤：缺少必要欄位（guides 或 nodes）'
+    importErrFields:'錯誤：缺少必要欄位（guides 或 nodes）',
+    editorBtn:'✎ 編輯模式',
+    editorTabGuides:'GUIDES 編輯',
+    editorTabCards:'節點卡片',
+    editorReset:'重設為預設',
+    editorResetWarn:'此操作將清除所有自訂內容，無法復原。',
+    editorConfirm:'確認重設',
+    editorCancel:'取消',
+    editorAddStep:'新增步驟',
+    editorDeleteStep:'刪除步驟',
+    editorDeleteWarn:'確認刪除此步驟？此動作無法復原。',
+    editorSaveOk:'✓ 已儲存',
+    editorDevServer:'主機 (Server)',
+    editorDevNetwork:'網路 (Network)',
+    editorDevPrinter:'印表機 (Printer)',
+    editorStepLabel:'步驟',
+    editorFieldQ:'問題 (zh)',
+    editorFieldQen:'問題 (en)',
+    editorFieldDesc:'說明 (zh)',
+    editorFieldDescEn:'說明 (en)',
+    editorFieldTechZh:'技術細節 (zh，每行一項)',
+    editorFieldTechEn:'技術細節 (en，每行一項)',
+    editorFieldNo:'否 → 結果',
+    editorFieldYes:'是 → 結果',
+    editorOutcomeNext:'繼續下一步',
+    editorOutcomeAction:'建議步驟 (文字)',
+    editorOutcomeResolved:'已解決 (文字)',
+    editorOutcomeEscalate:'升級處理 (文字)',
+    editorOutcomeJump:'跳至步驟 (S#)',
+    editorActionZh:'結果文字 (zh)',
+    editorActionEn:'結果文字 (en)',
+    editorPreviewTitle:'即時預覽',
+    editorPreviewStep:'目前步驟',
+    editorExportBtn:'匯出 JSON',
+    editorCardSection:'卡片類別',
+    editorCardNetwork:'網路 (Network)',
+    editorCardHardware:'硬體 (Hardware)',
+    editorCardSoftware:'軟體 (Software)'
   },
   en:{
     lang:'en',next:'中',
@@ -996,7 +1082,44 @@ const I = {
     importOk:'✓ Import successful',
     importErrJson:'Error: invalid JSON',
     importErrVersion:'Error: version mismatch (expected 1)',
-    importErrFields:'Error: missing required fields (guides or nodes)'
+    importErrFields:'Error: missing required fields (guides or nodes)',
+    editorBtn:'✎ Editor',
+    editorTabGuides:'GUIDES Editor',
+    editorTabCards:'Node Cards',
+    editorReset:'Reset to Defaults',
+    editorResetWarn:'This will clear all custom content and cannot be undone.',
+    editorConfirm:'Confirm Reset',
+    editorCancel:'Cancel',
+    editorAddStep:'Add Step',
+    editorDeleteStep:'Delete Step',
+    editorDeleteWarn:'Delete this step? This cannot be undone.',
+    editorSaveOk:'✓ Saved',
+    editorDevServer:'Server',
+    editorDevNetwork:'Network',
+    editorDevPrinter:'Printer',
+    editorStepLabel:'Step',
+    editorFieldQ:'Question (zh)',
+    editorFieldQen:'Question (en)',
+    editorFieldDesc:'Description (zh)',
+    editorFieldDescEn:'Description (en)',
+    editorFieldTechZh:'Tech Details (zh, one per line)',
+    editorFieldTechEn:'Tech Details (en, one per line)',
+    editorFieldNo:'No → Outcome',
+    editorFieldYes:'Yes → Outcome',
+    editorOutcomeNext:'Next step',
+    editorOutcomeAction:'Action (text)',
+    editorOutcomeResolved:'Resolved (text)',
+    editorOutcomeEscalate:'Escalate (text)',
+    editorOutcomeJump:'Jump to step (S#)',
+    editorActionZh:'Result text (zh)',
+    editorActionEn:'Result text (en)',
+    editorPreviewTitle:'Live Preview',
+    editorPreviewStep:'Current Step',
+    editorExportBtn:'Export JSON',
+    editorCardSection:'Card Section',
+    editorCardNetwork:'Network',
+    editorCardHardware:'Hardware',
+    editorCardSoftware:'Software'
   }
 };
 
@@ -1010,6 +1133,9 @@ let isLoading = false;
 let modalTab = 'claude';
 let activeGuides;
 let pendingImportData = null;
+let editorMode = false;
+let editorDevice = 'server';
+let editorStepIndex = 0;
 
 // Provider configs
 const providers = {
@@ -1103,6 +1229,22 @@ function applyLang(){
   $t('import-warning', T.importWarn);
   $t('btn-import-confirm', T.importConfirmBtn);
   $t('btn-import-cancel', T.importCancelBtn);
+  $t('btnEditor', T.editorBtn);
+  $t('editor-tab-guides', T.editorTabGuides);
+  $t('editor-tab-cards', T.editorTabCards);
+  $t('editor-reset-btn', T.editorReset);
+  $t('editor-reset-warn-text', T.editorResetWarn);
+  $t('editor-reset-confirm-btn', T.editorConfirm);
+  $t('editor-reset-cancel-btn', T.editorCancel);
+  $t('editor-preview-title', T.editorPreviewTitle);
+  $t('editor-export-btn', T.editorExportBtn);
+  $t('editor-dev-server', T.editorDevServer);
+  $t('editor-dev-network', T.editorDevNetwork);
+  $t('editor-dev-printer', T.editorDevPrinter);
+  $t('editor-add-step-btn', T.editorAddStep);
+  $t('editor-delete-confirm-btn', T.editorConfirm);
+  $t('editor-delete-cancel-btn', T.editorCancel);
+  $t('editor-delete-warn-text', T.editorDeleteWarn);
   renderHistory();
 }
 
@@ -1120,6 +1262,89 @@ function applyRunbookMode(){
   if(icon) icon.textContent = runbookMode ? '🤖' : '📋';
   if(btn) btn.title = runbookMode ? 'AI 模式' : 'Runbook 模式';
 }
+
+// ── Editor Mode ───────────────────────────────────────────────────────────────
+
+function toggleEditorMode(){
+  editorMode = !editorMode;
+  const treePanels = document.querySelectorAll('.tree-panel');
+  const chatPanels = document.querySelectorAll('.chat-panel');
+  const editorPanel = document.getElementById('editor-panel');
+  const previewPanel = document.getElementById('preview-panel');
+  const editorBtn = document.getElementById('btnEditor');
+  if(editorMode){
+    treePanels.forEach(function(p){ p.style.display='none'; });
+    chatPanels.forEach(function(p){ p.style.display='none'; });
+    if(editorPanel) editorPanel.style.display='flex';
+    if(previewPanel) previewPanel.style.display='flex';
+    if(editorBtn) editorBtn.classList.add('active');
+    renderEditorStepList();
+  } else {
+    treePanels.forEach(function(p){ p.style.display=''; });
+    chatPanels.forEach(function(p){ p.style.display=''; });
+    if(editorPanel) editorPanel.style.display='none';
+    if(previewPanel) previewPanel.style.display='none';
+    if(editorBtn) editorBtn.classList.remove('active');
+  }
+}
+
+function switchEditorTab(tabId, btn){
+  document.querySelectorAll('#editor-panel > .tab-row .tab').forEach(function(t){ t.classList.remove('active'); });
+  btn.classList.add('active');
+  document.getElementById('editor-content-guides').style.display='none';
+  document.getElementById('editor-content-cards').style.display='none';
+  document.getElementById('editor-content-'+tabId).style.display='block';
+}
+
+function switchGuideDevice(device, btn){
+  editorDevice = device;
+  document.querySelectorAll('#editor-content-guides > .tab-row .tab').forEach(function(t){ t.classList.remove('active'); });
+  btn.classList.add('active');
+  editorStepIndex = 0;
+  renderEditorStepList();
+}
+
+function editorShowResetConfirm(){
+  document.getElementById('editor-reset-confirm').style.display='block';
+}
+
+function editorHideResetConfirm(){
+  document.getElementById('editor-reset-confirm').style.display='none';
+}
+
+function editorResetToDefaults(){
+  document.getElementById('editor-reset-confirm').style.display='none';
+  localStorage.removeItem('it_import_data');
+  activeGuides = GUIDES;
+  const nodeKeys = [
+    'nIpTitle','nIpSub','nDnsTitle','nDnsSub','nCctvTitle',
+    'nWifiTitle','nWifiSub','nIspTitle','nIspSub',
+    'hwSTitle','hwSSub','hwNTitle','hwNSub','hwPTitle','hwPSub',
+    'hwRmaTitle','hwRmaSub','hwMaintTitle','hwMaintSub','hwAssetTitle','hwAssetSub',
+    'swAdTitle','swAdSub','swSqlTitle','swSqlSub','swExTitle','swExSub',
+    'swOfficeTitle','swOfficeSub','swOlTitle','swOlSub',
+    'swLogTitle','swLogSub','swEscTitle','swEscSub','swTicketTitle','swTicketSub'
+  ];
+  nodeKeys.forEach(function(k){
+    I.zh[k] = DEFAULT_I_ZH[k];
+    I.en[k] = DEFAULT_I_EN[k];
+  });
+  applyLang();
+  renderEditorStepList();
+  renderEditorPreview();
+}
+
+// Stub functions — Plans 02–04 will replace these
+function renderEditorStepList() {}
+function renderEditorStepForm(idx) {}
+function renderEditorCardForm() {}
+function renderEditorPreview() {}
+function editorAddStep() {}
+function editorShowDeleteStep(idx) {}
+function editorConfirmDeleteStep() {}
+function editorCancelDeleteStep() {}
+
+// ── End Editor Mode ───────────────────────────────────────────────────────────
 
 function toggleLang(){
   lang=lang==='zh'?'en':'zh';
@@ -1873,6 +2098,15 @@ activeGuides = GUIDES;
   });
   applyLang();
 })();
+
+// ── Editor Defaults Snapshot (captured after restoreImportedData runs) ────────
+// These preserve the built-in I.zh / I.en values so editorResetToDefaults() can restore them.
+// NOTE: restoreImportedData() may have mutated I.zh/I.en from localStorage above,
+// so this snapshot is intentionally placed AFTER that IIFE — it captures the
+// currently-active state. To restore originals, editorResetToDefaults sets
+// activeGuides = GUIDES and restores the node keys from these snapshots.
+const DEFAULT_I_ZH = Object.assign({}, I.zh);
+const DEFAULT_I_EN = Object.assign({}, I.en);
 
 // ── Guide State ───────────────────────────────────────────────────────────────
 let guideState = { device: null, step: 0, history: [] };
