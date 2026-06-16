@@ -1515,6 +1515,62 @@ function exportJSON() {
   URL.revokeObjectURL(a.href);
 }
 
+function importJSON() {
+  document.getElementById('import-file-input').click();
+}
+
+function handleImportFile(file) {
+  if (!file) return;
+  resetImportFeedback();
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    let data;
+    try { data = JSON.parse(e.target.result); }
+    catch(err) { showImportFeedback(L().importErrJson, 'error'); return; }
+    if (data.version !== 1) { showImportFeedback(L().importErrVersion, 'error'); return; }
+    if (!data.guides || !data.nodes || !data.nodes.zh || !data.nodes.en) {
+      showImportFeedback(L().importErrFields, 'error'); return;
+    }
+    pendingImportData = data;
+    document.getElementById('import-filename').textContent = file.name;
+    document.getElementById('import-confirm-area').style.display = 'block';
+    document.getElementById('import-feedback').style.display = 'none';
+  };
+  reader.readAsText(file);
+}
+
+function confirmImport() {
+  if (!pendingImportData) return;
+  applyImportData(pendingImportData);
+  pendingImportData = null;
+  document.getElementById('import-confirm-area').style.display = 'none';
+  showImportFeedback(L().importOk, 'success');
+}
+
+function cancelImport() {
+  pendingImportData = null;
+  document.getElementById('import-confirm-area').style.display = 'none';
+}
+
+function showImportFeedback(msg, type) {
+  const el = document.getElementById('import-feedback');
+  el.textContent = msg;
+  el.style.color = type === 'error' ? '#ff6b6b' : '#00d4aa';
+  el.style.display = 'block';
+}
+
+function resetImportFeedback() {
+  pendingImportData = null;
+  const ca = document.getElementById('import-confirm-area');
+  if (ca) ca.style.display = 'none';
+  const fb = document.getElementById('import-feedback');
+  if (fb) { fb.style.display = 'none'; fb.textContent = ''; }
+}
+
+function applyImportData(data) {
+  // Stub: fully implemented in Plans 02 and 03
+}
+
 // ── Guided Steps Data ────────────────────────────────────────────────────────
 const GUIDES = {
   server: {
