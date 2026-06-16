@@ -1570,6 +1570,21 @@ function resetImportFeedback() {
 
 function applyImportData(data) {
   activeGuides = data.guides;
+  const nodeKeys = [
+    'nIpTitle','nIpSub','nDnsTitle','nDnsSub','nCctvTitle',
+    'nWifiTitle','nWifiSub','nIspTitle','nIspSub',
+    'hwSTitle','hwSSub','hwNTitle','hwNSub','hwPTitle','hwPSub',
+    'hwRmaTitle','hwRmaSub','hwMaintTitle','hwMaintSub','hwAssetTitle','hwAssetSub',
+    'swAdTitle','swAdSub','swSqlTitle','swSqlSub','swExTitle','swExSub',
+    'swOfficeTitle','swOfficeSub','swOlTitle','swOlSub',
+    'swLogTitle','swLogSub','swEscTitle','swEscSub','swTicketTitle','swTicketSub'
+  ];
+  nodeKeys.forEach(function(k) {
+    if (data.nodes.zh[k] !== undefined) I.zh[k] = data.nodes.zh[k];
+    if (data.nodes.en[k] !== undefined) I.en[k] = data.nodes.en[k];
+  });
+  applyLang();
+  localStorage.setItem('it_import_data', JSON.stringify(data));
 }
 
 // ── Guided Steps Data ────────────────────────────────────────────────────────
