@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: in_progress
-last_updated: "2026-06-16T12:00:00.000Z"
+status: complete
+last_updated: "2026-06-16T00:00:00.000Z"
 progress:
   total_phases: 3
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 13
-  completed_plans: 8
-  percent: 62
+  completed_plans: 13
+  percent: 100
 ---
 
 # Project State
@@ -19,7 +19,7 @@ progress:
 See: `.planning/PROJECT.md` (updated 2026-06-15)
 
 **Core value:** Non-developer IT staff can update all diagnostic content (guided steps and tree node cards, both zh and en) without touching code, and export the result as a versioned JSON file.
-**Current focus:** Phase 3 — Form-based Editor UI
+**Current focus:** Milestone v1.0 complete — all 3 phases delivered and human-verified.
 
 ## Current Status
 
@@ -27,12 +27,11 @@ See: `.planning/PROJECT.md` (updated 2026-06-15)
 |-------|--------|----------|
 | 1 — JSON Export | ✓ Complete | 4/4 plans |
 | 2 — JSON Import | ✓ Complete | 4/4 plans |
-| 3 — Form-based Editor UI | ○ Planned — ready to execute | 0/5 plans |
+| 3 — Form-based Editor UI | ✓ Complete | 5/5 plans |
 
 ## Phase Gate Rule
 
-Implement and manually verify Phase 1 completely before starting Phase 2.
-Implement and manually verify Phase 2 completely before starting Phase 3.
+All three phases implemented and manually verified. Milestone v1.0 complete.
 
 ## Active Decisions
 
@@ -41,13 +40,16 @@ Implement and manually verify Phase 2 completely before starting Phase 3.
 - Plan Check + Verifier agents enabled for each phase
 - Import button: amber `#d97706` (D-03 updated); Export stays teal `var(--accent)`
 - activeGuides mutable wrapper: const GUIDES unchanged, all rendering reads activeGuides
-- applyImportData(): sets activeGuides + updates 36 node-card I keys + calls applyLang() + saves to it_import_data
+- applyImportData(): sets activeGuides + updates node-card I keys (string + array) + calls applyLang() + saves to it_import_data
 - restoreImportedData() IIFE runs after GUIDES def; re-calls applyLang() to persist imported text across reload
+- serializeGuides() iterates activeGuides (not GUIDES const) so editor mutations round-trip correctly
+- DEFAULT_I_ZH / DEFAULT_I_EN snapshot captured after restoreImportedData IIFE for Reset to Defaults
+- IMPORT_NODE_KEYS unified list covers 37 string keys + 44 array keys for full round-trip persistence
 
 ## Last Session
 
-**Stopped at:** Phase 3 planned — 5 plans in 4 waves, verification passed
-**Resume file:** `.planning/phases/03-form-based-editor-ui/` — run `/gsd:execute-phase 3`
+**Completed:** Phase 3 — Form-based Editor UI — all 5 plans executed and human-verified on 2026-06-16.
+**Milestone v1.0 complete.**
 
 ---
 
