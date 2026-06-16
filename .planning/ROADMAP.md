@@ -49,11 +49,13 @@ Plans:
 4. After any import failure, all existing functionality remains intact
 5. Imported content persists across page refresh (stored in localStorage)
 
-**Plans:**
-1. **Implement import file picker + validator** — file input, JSON parse, version and structure validation, error display
-2. **Implement GUIDES renderer from data** — refactor guide rendering to accept a data object instead of hardcoded GUIDES constant
-3. **Implement tree-section renderer from data** — refactor tree-section rendering to accept imported data
-4. **Regression + error-path check** — manual verification of success path, each error path, and all existing features
+**Plans:** 4 plans
+
+Plans:
+- [x] 02-PLAN-01.md — Import UI scaffold: i18n strings, HTML, file picker, validator, confirmation flow, feedback
+- [x] 02-PLAN-02.md — Wire activeGuides: mutable wrapper for GUIDES; update renderGuideStep, handleOpt, guideAnswer
+- [x] 02-PLAN-03.md — Node card update + localStorage: complete applyImportData(); page-load restore block
+- [x] 02-PLAN-04.md — Human regression + error-path verification of all success criteria and existing features
 
 ---
 
