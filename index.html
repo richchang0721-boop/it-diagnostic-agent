@@ -1389,6 +1389,7 @@ function switchModalTab(tab, btn){
 }
 
 function openModal(){
+  resetImportFeedback();
   document.getElementById('modalOverlay').classList.add('open');
   // Populate current values
   document.getElementById('key-claude').value = providers.claude.key;
