@@ -1137,6 +1137,7 @@ let editorMode = false;
 let editorDevice = 'server';
 let editorStepIndex = 0;
 let pendingDeleteStepIdx = -1;
+let editorCardKey = 'nIp';
 
 // Provider configs
 const providers = {
@@ -1295,6 +1296,7 @@ function switchEditorTab(tabId, btn){
   document.getElementById('editor-content-guides').style.display='none';
   document.getElementById('editor-content-cards').style.display='none';
   document.getElementById('editor-content-'+tabId).style.display='block';
+  if (tabId === 'cards') renderEditorCardForm();
 }
 
 function switchGuideDevice(device, btn){
@@ -1324,7 +1326,18 @@ function editorResetToDefaults(){
     'hwRmaTitle','hwRmaSub','hwMaintTitle','hwMaintSub','hwAssetTitle','hwAssetSub',
     'swAdTitle','swAdSub','swSqlTitle','swSqlSub','swExTitle','swExSub',
     'swOfficeTitle','swOfficeSub','swOlTitle','swOlSub',
-    'swLogTitle','swLogSub','swEscTitle','swEscSub','swTicketTitle','swTicketSub'
+    'swLogTitle','swLogSub','swEscTitle','swEscSub','swTicketTitle','swTicketSub',
+    'nIpSteps','nDnsSteps','nWifiSteps','nIspSteps',
+    'cctvG1','cctvS1','cctvG2','cctvS2','cctvG3','cctvS3',
+    'hwSG1','hwSS1','hwSG2','hwSS2','hwNG1','hwNS1','hwNG2','hwNS2',
+    'hwPG1','hwPS1','hwPG2','hwPS2',
+    'hwCommon',
+    'swAdG1','swAdS1','swAdG2','swAdS2','swAdG3','swAdS3',
+    'swSqlG1','swSqlS1','swSqlG2','swSqlS2',
+    'swExG1','swExS1','swExG2','swExS2',
+    'swOfficeG1','swOfficeS1','swOfficeG2','swOfficeS2',
+    'swOlG1','swOlS1','swOlG2','swOlS2',
+    'swResolveSep'
   ];
   nodeKeys.forEach(function(k){
     I.zh[k] = DEFAULT_I_ZH[k];
@@ -1332,12 +1345,142 @@ function editorResetToDefaults(){
   });
   applyLang();
   renderEditorStepList();
+  renderEditorCardForm();
   renderEditorPreview();
 }
 
-// Stub functions — Plans 02–04 will replace these
-function renderEditorCardForm() {}
+// Stub functions — Plans 03–04 will replace these
 function renderEditorPreview() {}
+
+// ── Node Cards Editor (Plan 03) ───────────────────────────────────────────────
+
+const EDITOR_CARD_GROUPS = [
+  {
+    sectionLabel: 'Network',
+    cards: [
+      { key: 'nIp',  label: 'IP / DNS / 閘道', stringKeys: ['nIpTitle','nIpSub'], arrayKeys: ['nIpSteps'] },
+      { key: 'nDns', label: 'DNS', stringKeys: ['nDnsTitle','nDnsSub'], arrayKeys: ['nDnsSteps'] },
+      { key: 'nCctv',label: 'CCTV', stringKeys: ['nCctvTitle'], arrayKeys: ['cctvG1','cctvS1','cctvG2','cctvS2','cctvG3','cctvS3'] },
+      { key: 'nWifi',label: 'Wi-Fi', stringKeys: ['nWifiTitle','nWifiSub'], arrayKeys: ['nWifiSteps'] },
+      { key: 'nIsp', label: 'ISP', stringKeys: ['nIspTitle','nIspSub'], arrayKeys: ['nIspSteps'] }
+    ]
+  },
+  {
+    sectionLabel: 'Hardware',
+    cards: [
+      { key: 'hwS',  label: '伺服器 / PC', stringKeys: ['hwSTitle','hwSSub'], arrayKeys: ['hwSG1','hwSS1','hwSG2','hwSS2'] },
+      { key: 'hwN',  label: 'NAS', stringKeys: ['hwNTitle','hwNSub'], arrayKeys: ['hwNG1','hwNS1','hwNG2','hwNS2'] },
+      { key: 'hwP',  label: '印表機', stringKeys: ['hwPTitle','hwPSub'], arrayKeys: ['hwPG1','hwPS1','hwPG2','hwPS2'] },
+      { key: 'hwRma',  label: 'RMA', stringKeys: ['hwRmaTitle','hwRmaSub'], arrayKeys: [] },
+      { key: 'hwMaint',label: '維護', stringKeys: ['hwMaintTitle','hwMaintSub'], arrayKeys: [] },
+      { key: 'hwAsset',label: '資產', stringKeys: ['hwAssetTitle','hwAssetSub'], arrayKeys: [] }
+    ]
+  },
+  {
+    sectionLabel: 'Software',
+    cards: [
+      { key: 'swAd',    label: 'Active Directory', stringKeys: ['swAdTitle','swAdSub'], arrayKeys: ['swAdG1','swAdS1','swAdG2','swAdS2','swAdG3','swAdS3'] },
+      { key: 'swSql',   label: 'SQL Server', stringKeys: ['swSqlTitle','swSqlSub'], arrayKeys: ['swSqlG1','swSqlS1','swSqlG2','swSqlS2'] },
+      { key: 'swEx',    label: 'Exchange', stringKeys: ['swExTitle','swExSub'], arrayKeys: ['swExG1','swExS1','swExG2','swExS2'] },
+      { key: 'swOffice',label: 'Office', stringKeys: ['swOfficeTitle','swOfficeSub'], arrayKeys: ['swOfficeG1','swOfficeS1','swOfficeG2','swOfficeS2'] },
+      { key: 'swOl',    label: 'Outlook', stringKeys: ['swOlTitle','swOlSub'], arrayKeys: ['swOlG1','swOlS1','swOlG2','swOlS2'] },
+      { key: 'swLog',   label: '日誌', stringKeys: ['swLogTitle','swLogSub'], arrayKeys: [] },
+      { key: 'swEsc',   label: '升級', stringKeys: ['swEscTitle','swEscSub'], arrayKeys: [] },
+      { key: 'swTicket',label: '工單', stringKeys: ['swTicketTitle','swTicketSub'], arrayKeys: [] }
+    ]
+  }
+];
+
+function renderEditorCardForm() {
+  const container = document.getElementById('editor-card-form');
+  if (!container) return;
+
+  // Find the currently selected card definition
+  var selectedCard = null;
+  for (var gi = 0; gi < EDITOR_CARD_GROUPS.length; gi++) {
+    var group = EDITOR_CARD_GROUPS[gi];
+    for (var ci = 0; ci < group.cards.length; ci++) {
+      if (group.cards[ci].key === editorCardKey) {
+        selectedCard = group.cards[ci];
+        break;
+      }
+    }
+    if (selectedCard) break;
+  }
+
+  // Build left panel — card list
+  var listHtml = '';
+  EDITOR_CARD_GROUPS.forEach(function(group) {
+    listHtml += '<div style="color:var(--text3);font-size:11px;font-family:var(--mono);text-transform:uppercase;margin:8px 0 4px;padding:0 8px">' + group.sectionLabel + '</div>';
+    group.cards.forEach(function(card) {
+      var isSelected = card.key === editorCardKey;
+      var rowStyle = isSelected
+        ? 'display:block;padding:7px 10px;cursor:pointer;border-radius:4px;margin-bottom:2px;background:var(--bg3);border-left:3px solid var(--accent);font-size:12px;color:var(--text1)'
+        : 'display:block;padding:7px 10px;cursor:pointer;border-radius:4px;margin-bottom:2px;background:transparent;border-left:3px solid transparent;font-size:12px;color:var(--text2)';
+      listHtml += '<div onclick="editorSelectCard(\'' + card.key + '\',this)" style="' + rowStyle + '">' + card.label + '</div>';
+    });
+  });
+
+  // Build right panel — field form for selected card
+  var formHtml = '';
+  if (selectedCard) {
+    var inputStyle = 'width:100%;box-sizing:border-box;padding:5px 8px;background:var(--bg2);color:var(--text1);border:1px solid var(--border2);border-radius:4px;font-size:12px;font-family:var(--mono)';
+    var labelStyle = 'font-size:11px;color:var(--text3);font-family:var(--mono);margin-bottom:3px;display:block';
+    var fieldGroupStyle = 'margin-bottom:12px';
+
+    // String key fields
+    selectedCard.stringKeys.forEach(function(key) {
+      var zhVal = (I.zh[key] || '').replace(/'/g, '&#39;');
+      var enVal = (I.en[key] || '').replace(/'/g, '&#39;');
+      formHtml += '<div style="' + fieldGroupStyle + '">';
+      formHtml += '<div style="font-size:11px;font-family:var(--mono);color:var(--accent);margin-bottom:6px">' + key + '</div>';
+      formHtml += '<label style="' + labelStyle + '">zh</label>';
+      formHtml += '<input id="ecf-zh-' + key + '" type="text" value=\'' + zhVal + '\' oninput="editorUpdateCardField(\'' + key + '\',\'zh\',this.value)" style="' + inputStyle + ';margin-bottom:4px">';
+      formHtml += '<label style="' + labelStyle + '">en</label>';
+      formHtml += '<input id="ecf-en-' + key + '" type="text" value=\'' + enVal + '\' oninput="editorUpdateCardField(\'' + key + '\',\'en\',this.value)" style="' + inputStyle + '">';
+      formHtml += '</div>';
+    });
+
+    // Array key fields (textareas)
+    selectedCard.arrayKeys.forEach(function(key) {
+      var zhArr = Array.isArray(I.zh[key]) ? I.zh[key] : (I.zh[key] ? [I.zh[key]] : []);
+      var enArr = Array.isArray(I.en[key]) ? I.en[key] : (I.en[key] ? [I.en[key]] : []);
+      var zhVal = zhArr.join('\n').replace(/'/g, '&#39;');
+      var enVal = enArr.join('\n').replace(/'/g, '&#39;');
+      formHtml += '<div style="' + fieldGroupStyle + '">';
+      formHtml += '<div style="font-size:11px;font-family:var(--mono);color:var(--accent);margin-bottom:6px">' + key + ' <span style="color:var(--text3)">(array)</span></div>';
+      formHtml += '<label style="' + labelStyle + '">zh</label>';
+      formHtml += '<textarea id="ecf-zh-' + key + '" rows="3" oninput="editorUpdateCardSteps(\'' + key + '\',\'zh\',this.value)" style="' + inputStyle + ';resize:vertical;margin-bottom:4px">' + zhVal + '</textarea>';
+      formHtml += '<label style="' + labelStyle + '">en</label>';
+      formHtml += '<textarea id="ecf-en-' + key + '" rows="3" oninput="editorUpdateCardSteps(\'' + key + '\',\'en\',this.value)" style="' + inputStyle + ';resize:vertical">' + enVal + '</textarea>';
+      formHtml += '</div>';
+    });
+  }
+
+  container.innerHTML =
+    '<div style="display:flex;gap:0;height:100%;overflow:hidden">' +
+      '<div style="width:35%;min-width:160px;overflow-y:auto;border-right:1px solid var(--border2);padding:8px 0;flex-shrink:0">' + listHtml + '</div>' +
+      '<div style="flex:1;overflow-y:auto;padding:12px 16px">' + formHtml + '</div>' +
+    '</div>';
+}
+
+function editorSelectCard(key, btn) {
+  editorCardKey = key;
+  renderEditorCardForm();
+}
+
+function editorUpdateCardField(key, lang, value) {
+  I[lang][key] = value;
+  applyLang();
+  applyImportData(buildExportData());
+}
+
+function editorUpdateCardSteps(key, lang, rawText) {
+  var arr = rawText.split('\n').filter(function(s) { return s !== ''; });
+  I[lang][key] = arr;
+  applyLang();
+  applyImportData(buildExportData());
+}
 
 // ── Step List + Form (Plan 02) ────────────────────────────────────────────────
 function renderEditorStepList() {
@@ -1969,8 +2112,22 @@ function serializeNodes() {
     'swOfficeTitle','swOfficeSub','swOlTitle','swOlSub',
     'swLogTitle','swLogSub','swEscTitle','swEscSub','swTicketTitle','swTicketSub'
   ];
+  const arrayKeys = [
+    'nIpSteps','nDnsSteps','nWifiSteps','nIspSteps',
+    'cctvG1','cctvS1','cctvG2','cctvS2','cctvG3','cctvS3',
+    'hwSG1','hwSS1','hwSG2','hwSS2','hwNG1','hwNS1','hwNG2','hwNS2',
+    'hwPG1','hwPS1','hwPG2','hwPS2',
+    'hwCommon',
+    'swAdG1','swAdS1','swAdG2','swAdS2','swAdG3','swAdS3',
+    'swSqlG1','swSqlS1','swSqlG2','swSqlS2',
+    'swExG1','swExS1','swExG2','swExS2',
+    'swOfficeG1','swOfficeS1','swOfficeG2','swOfficeS2',
+    'swOlG1','swOlS1','swOlG2','swOlS2',
+    'swResolveSep'
+  ];
   const zh = {}, en = {};
   keys.forEach(function(k) { zh[k] = I.zh[k]; en[k] = I.en[k]; });
+  arrayKeys.forEach(function(k) { zh[k] = I.zh[k]; en[k] = I.en[k]; });
   return { zh: zh, en: en };
 }
 
@@ -2048,7 +2205,18 @@ function applyImportData(data) {
     'hwRmaTitle','hwRmaSub','hwMaintTitle','hwMaintSub','hwAssetTitle','hwAssetSub',
     'swAdTitle','swAdSub','swSqlTitle','swSqlSub','swExTitle','swExSub',
     'swOfficeTitle','swOfficeSub','swOlTitle','swOlSub',
-    'swLogTitle','swLogSub','swEscTitle','swEscSub','swTicketTitle','swTicketSub'
+    'swLogTitle','swLogSub','swEscTitle','swEscSub','swTicketTitle','swTicketSub',
+    'nIpSteps','nDnsSteps','nWifiSteps','nIspSteps',
+    'cctvG1','cctvS1','cctvG2','cctvS2','cctvG3','cctvS3',
+    'hwSG1','hwSS1','hwSG2','hwSS2','hwNG1','hwNS1','hwNG2','hwNS2',
+    'hwPG1','hwPS1','hwPG2','hwPS2',
+    'hwCommon',
+    'swAdG1','swAdS1','swAdG2','swAdS2','swAdG3','swAdS3',
+    'swSqlG1','swSqlS1','swSqlG2','swSqlS2',
+    'swExG1','swExS1','swExG2','swExS2',
+    'swOfficeG1','swOfficeS1','swOfficeG2','swOfficeS2',
+    'swOlG1','swOlS1','swOlG2','swOlS2',
+    'swResolveSep'
   ];
   nodeKeys.forEach(function(k) {
     if (data.nodes.zh[k] !== undefined) I.zh[k] = data.nodes.zh[k];
@@ -2336,7 +2504,18 @@ activeGuides = GUIDES;
     'hwRmaTitle','hwRmaSub','hwMaintTitle','hwMaintSub','hwAssetTitle','hwAssetSub',
     'swAdTitle','swAdSub','swSqlTitle','swSqlSub','swExTitle','swExSub',
     'swOfficeTitle','swOfficeSub','swOlTitle','swOlSub',
-    'swLogTitle','swLogSub','swEscTitle','swEscSub','swTicketTitle','swTicketSub'
+    'swLogTitle','swLogSub','swEscTitle','swEscSub','swTicketTitle','swTicketSub',
+    'nIpSteps','nDnsSteps','nWifiSteps','nIspSteps',
+    'cctvG1','cctvS1','cctvG2','cctvS2','cctvG3','cctvS3',
+    'hwSG1','hwSS1','hwSG2','hwSS2','hwNG1','hwNS1','hwNG2','hwNS2',
+    'hwPG1','hwPS1','hwPG2','hwPS2',
+    'hwCommon',
+    'swAdG1','swAdS1','swAdG2','swAdS2','swAdG3','swAdS3',
+    'swSqlG1','swSqlS1','swSqlG2','swSqlS2',
+    'swExG1','swExS1','swExG2','swExS2',
+    'swOfficeG1','swOfficeS1','swOfficeG2','swOfficeS2',
+    'swOlG1','swOlS1','swOlG2','swOlS2',
+    'swResolveSep'
   ];
   nodeKeys.forEach(function(k) {
     if (data.nodes.zh[k] !== undefined) I.zh[k] = data.nodes.zh[k];
