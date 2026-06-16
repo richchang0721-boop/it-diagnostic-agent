@@ -44,6 +44,11 @@ Implement and manually verify Phase 2 completely before starting Phase 3.
 - applyImportData(): sets activeGuides + updates 36 node-card I keys + calls applyLang() + saves to it_import_data
 - restoreImportedData() IIFE runs after GUIDES def; re-calls applyLang() to persist imported text across reload
 
+## Last Session
+
+**Stopped at:** Phase 3 context gathered
+**Resume file:** `.planning/phases/03-form-based-editor-ui/03-CONTEXT.md`
+
 ---
 
 *State initialized: 2026-06-15*
