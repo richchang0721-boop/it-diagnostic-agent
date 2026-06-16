@@ -701,6 +701,7 @@ body.light .guide-tech-detail code,.body.light .guide-result code{background:#e8
         <div id="editor-card-form"></div>
       </div>
       <div style="margin-top:16px;border-top:1px solid var(--border1);padding-top:12px">
+        <div id="editor-save-ok" style="display:none;font-size:11px;color:var(--accent);font-family:var(--mono);text-align:center;padding:4px 0"></div>
         <button onclick="editorShowResetConfirm()" style="width:100%;padding:8px 0;background:transparent;color:#ff6b6b;border:1px solid rgba(255,68,68,0.4);border-radius:6px;cursor:pointer;font-size:13px" id="editor-reset-btn"></button>
         <div id="editor-reset-confirm" style="display:none;margin-top:8px;padding:10px;border:1px solid rgba(255,68,68,0.3);border-radius:6px;background:rgba(255,68,68,0.05)">
           <div id="editor-reset-warn-text" style="font-size:12px;color:#ff6b6b;margin-bottom:8px"></div>
@@ -1138,6 +1139,7 @@ let editorDevice = 'server';
 let editorStepIndex = 0;
 let pendingDeleteStepIdx = -1;
 let editorCardKey = 'nIp';
+let editorActiveTab = 'guides';
 
 // Provider configs
 const providers = {
@@ -1247,7 +1249,9 @@ function applyLang(){
   $t('editor-delete-confirm-btn', T.editorConfirm);
   $t('editor-delete-cancel-btn', T.editorCancel);
   $t('editor-delete-warn-text', T.editorDeleteWarn);
+  $t('editor-save-ok', T.editorSaveOk);
   renderHistory();
+  if (typeof editorMode !== 'undefined' && editorMode) { renderEditorPreview(); }
 }
 
 function toggleRunbookMode(){
@@ -1281,6 +1285,7 @@ function toggleEditorMode(){
     if(previewPanel) previewPanel.style.display='flex';
     if(editorBtn) editorBtn.classList.add('active');
     renderEditorStepList();
+    renderEditorPreview();
   } else {
     treePanels.forEach(function(p){ p.style.display=''; });
     chatPanels.forEach(function(p){ p.style.display=''; });
@@ -1296,7 +1301,9 @@ function switchEditorTab(tabId, btn){
   document.getElementById('editor-content-guides').style.display='none';
   document.getElementById('editor-content-cards').style.display='none';
   document.getElementById('editor-content-'+tabId).style.display='block';
+  editorActiveTab = tabId;
   if (tabId === 'cards') renderEditorCardForm();
+  renderEditorPreview();
 }
 
 function switchGuideDevice(device, btn){
@@ -1305,6 +1312,7 @@ function switchGuideDevice(device, btn){
   btn.classList.add('active');
   editorStepIndex = 0;
   renderEditorStepList();
+  renderEditorPreview();
 }
 
 function editorShowResetConfirm(){
@@ -1349,8 +1357,165 @@ function editorResetToDefaults(){
   renderEditorPreview();
 }
 
-// Stub functions — Plans 03–04 will replace these
-function renderEditorPreview() {}
+// ── Live Preview (Plan 04) ────────────────────────────────────────────────────
+
+function renderEditorPreview() {
+  if (!editorMode) return;
+  if (editorActiveTab === 'guides') {
+    renderGuidePreview(editorDevice, editorStepIndex);
+  } else {
+    renderCardPreview(editorCardKey);
+  }
+}
+
+function renderGuidePreview(device, stepIndex) {
+  var el = document.getElementById('editor-preview-content');
+  if (!el) return;
+  var g = activeGuides[device];
+  if (!g || !g.steps) { el.innerHTML = '<div style="color:var(--text3);font-size:12px;padding:8px">No guide loaded.</div>'; return; }
+  var steps = g.steps;
+  var step = steps[stepIndex];
+  var L2 = lang === 'zh' ? 'zh' : 'en';
+  if (!step) { el.innerHTML = '<div style="color:var(--text3);font-size:12px;padding:8px">步驟不存在 / No step selected.</div>'; return; }
+
+  var deviceName = (g[L2] && g[L2].device) ? g[L2].device : device;
+  var stepNum = stepIndex + 1;
+  var total = steps.length;
+  var progressPct = ((stepNum) / total * 100).toFixed(1) + '%';
+
+  // Header
+  var html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">';
+  html += '<span style="font-size:11px;font-family:var(--mono);color:var(--text3)">' + deviceName + '</span>';
+  html += '<span style="font-size:11px;font-family:var(--mono);color:var(--text3)">Step ' + stepNum + ' / ' + total + '</span>';
+  html += '</div>';
+
+  // Progress bar
+  html += '<div style="background:var(--bg3);border-radius:2px;height:3px;margin-bottom:12px">';
+  html += '<div style="width:' + progressPct + ';height:3px;background:var(--accent);border-radius:2px"></div>';
+  html += '</div>';
+
+  // Question
+  var q = (step[L2] && step[L2].q) ? step[L2].q : '';
+  html += '<div style="font-size:15px;font-weight:600;color:var(--text1);margin:12px 0 6px">' + q + '</div>';
+
+  // Description
+  var desc = (step[L2] && step[L2].desc) ? step[L2].desc : '';
+  html += '<div style="font-size:13px;color:var(--text2);margin-bottom:10px">' + desc + '</div>';
+
+  // Tech detail
+  var techItems = (step.tech && step.tech[L2] && step.tech[L2].length > 0) ? step.tech[L2] : [];
+  if (techItems.length > 0) {
+    html += '<div style="font-size:11px;color:var(--text3);font-family:var(--mono);margin-bottom:4px">技術細節 / Tech Detail</div>';
+    html += '<ul style="font-size:12px;color:var(--text3);font-family:var(--mono);list-style:disc;padding-left:16px;margin:0 0 10px">';
+    techItems.forEach(function(item) { html += '<li>' + item + '</li>'; });
+    html += '</ul>';
+  }
+
+  // Outcome preview helper
+  function fmtOutcome(val) {
+    if (!val) return '—';
+    if (val === 'next') return '→ 繼續下一步';
+    if (typeof val === 'string' && val.startsWith('step')) {
+      return '→ 跳至 ' + val.replace('step', '');
+    }
+    if (val && typeof val === 'object' && val.type) {
+      var text = (val[L2] || '');
+      if (text.length > 40) text = text.slice(0, 40) + '…';
+      return val.type + ': ' + text;
+    }
+    return String(val);
+  }
+
+  // Outcomes
+  html += '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border2)">';
+  if (step.type3) {
+    var opts = ['opt1','opt2','opt3'];
+    var ress = ['res1','res2','res3'];
+    opts.forEach(function(o, i) {
+      var optLabel = (step[o] && step[o][L2]) ? step[o][L2] : '';
+      var resVal = step[ress[i]];
+      html += '<div style="font-size:12px;color:var(--text2);margin-bottom:4px">';
+      html += '<span style="font-family:var(--mono);color:var(--text3)">' + (i+1) + '. ' + optLabel + '</span>';
+      html += ' <span style="color:var(--text3)">→</span> <span style="color:var(--text2)">' + fmtOutcome(resVal) + '</span>';
+      html += '</div>';
+    });
+  } else {
+    html += '<div style="display:flex;gap:12px">';
+    html += '<div style="flex:1;font-size:12px;color:var(--text2)"><span style="font-family:var(--mono);color:var(--text3)">否 →</span> ' + fmtOutcome(step.no) + '</div>';
+    html += '<div style="flex:1;font-size:12px;color:var(--text2)"><span style="font-family:var(--mono);color:var(--text3)">是 →</span> ' + fmtOutcome(step.yes) + '</div>';
+    html += '</div>';
+  }
+  html += '</div>';
+
+  // Bottom note
+  html += '<div style="font-size:10px;color:var(--text3);margin-top:12px;font-style:italic">預覽僅供參考 / Read-only preview</div>';
+
+  el.innerHTML = html;
+}
+
+function renderCardPreview(cardKey) {
+  var el = document.getElementById('editor-preview-content');
+  if (!el) return;
+
+  // Find card definition
+  var card = null;
+  for (var gi = 0; gi < EDITOR_CARD_GROUPS.length; gi++) {
+    var grp = EDITOR_CARD_GROUPS[gi];
+    for (var ci = 0; ci < grp.cards.length; ci++) {
+      if (grp.cards[ci].key === cardKey) { card = grp.cards[ci]; break; }
+    }
+    if (card) break;
+  }
+  if (!card) { el.innerHTML = ''; return; }
+
+  var L = lang;
+  var html = '<div style="font-size:14px;font-weight:600;color:var(--text1);margin-bottom:12px">' + card.label + '</div>';
+
+  var labelStyle = 'font-size:10px;color:var(--text3);font-family:var(--mono);margin-bottom:2px;display:block';
+  var valStyle = 'font-size:13px;color:var(--text1);margin-bottom:8px';
+
+  // String keys — show both zh and en stacked
+  card.stringKeys.forEach(function(key) {
+    html += '<div style="' + labelStyle + '">' + key + '</div>';
+    html += '<div style="' + valStyle + '">';
+    html += '<span style="font-size:10px;color:var(--text3);font-family:var(--mono)">zh </span>' + (I.zh[key] || '') + '<br>';
+    html += '<span style="font-size:10px;color:var(--text3);font-family:var(--mono)">en </span>' + (I.en[key] || '');
+    html += '</div>';
+  });
+
+  // Array keys — show both zh and en stacked
+  card.arrayKeys.forEach(function(key) {
+    html += '<div style="' + labelStyle + '">' + key + ' <span style="color:var(--border2)">(array)</span></div>';
+
+    var zhVal = I.zh[key];
+    var enVal = I.en[key];
+
+    html += '<div style="margin-bottom:8px">';
+    html += '<span style="font-size:10px;color:var(--text3);font-family:var(--mono)">zh</span>';
+    if (Array.isArray(zhVal)) {
+      html += '<ul style="margin:4px 0 4px 16px;font-size:12px;color:var(--text2)">' + zhVal.map(function(s){ return '<li>'+s+'</li>'; }).join('') + '</ul>';
+    } else {
+      html += '<div style="font-size:12px;color:var(--text2);margin-left:8px">' + (zhVal || '') + '</div>';
+    }
+    html += '<span style="font-size:10px;color:var(--text3);font-family:var(--mono)">en</span>';
+    if (Array.isArray(enVal)) {
+      html += '<ul style="margin:4px 0 4px 16px;font-size:12px;color:var(--text2)">' + enVal.map(function(s){ return '<li>'+s+'</li>'; }).join('') + '</ul>';
+    } else {
+      html += '<div style="font-size:12px;color:var(--text2);margin-left:8px">' + (enVal || '') + '</div>';
+    }
+    html += '</div>';
+  });
+
+  // Bottom note
+  html += '<div style="font-size:10px;color:var(--text3);font-style:italic;margin-top:8px">預覽僅供參考 / Read-only preview</div>';
+
+  el.innerHTML = html;
+}
+
+function editorShowSaveOk() {
+  var el = document.getElementById('editor-save-ok');
+  if (el) { el.style.display = 'block'; setTimeout(function(){ el.style.display = 'none'; }, 1500); }
+}
 
 // ── Node Cards Editor (Plan 03) ───────────────────────────────────────────────
 
@@ -1516,6 +1681,7 @@ function renderEditorStepList() {
 function editorSelectStep(idx) {
   editorStepIndex = idx;
   renderEditorStepList();
+  renderEditorPreview();
 }
 
 function editorMoveStep(direction) {
@@ -2224,6 +2390,7 @@ function applyImportData(data) {
   });
   applyLang();
   localStorage.setItem('it_import_data', JSON.stringify(data));
+  if (typeof editorMode !== 'undefined' && editorMode && typeof editorShowSaveOk === 'function') { editorShowSaveOk(); }
 }
 
 // ── Guided Steps Data ────────────────────────────────────────────────────────
