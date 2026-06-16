@@ -1894,7 +1894,7 @@ function handleOpt(outcome) {
 }
 
 function renderGuideStep() {
-  const g = GUIDES[guideState.device];
+  const g = activeGuides[guideState.device];
   const step = g.steps[guideState.step];
   const total = g.steps.length;
   const cur = guideState.step + 1;
