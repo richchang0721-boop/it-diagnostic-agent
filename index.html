@@ -778,6 +778,7 @@ body.light .guide-tech-detail code,.body.light .guide-result code{background:#e8
       <button class="modal-tab" onclick="switchModalTab('gemini',this)">Gemini</button>
       <button class="modal-tab" onclick="switchModalTab('openai',this)">OpenAI</button>
       <button class="modal-tab" onclick="switchModalTab('ollama',this)">Ollama</button>
+      <button class="modal-tab" id="modal-tab-data" onclick="switchModalTab('data',this)"></button>
     </div>
 
     <!-- Claude -->
@@ -813,6 +814,11 @@ body.light .guide-tech-detail code,.body.light .guide-result code{background:#e8
       <label class="form-label">Model</label>
       <input class="form-input" id="model-ollama" type="text" value="gemma3:12b">
       <div class="modal-note" style="margin-top:0;margin-bottom:12px">Ollama 不需要 API Key。請確認本機已安裝並啟動 Ollama 服務。</div>
+    </div>
+
+    <!-- Data Export -->
+    <div class="provider-form" id="form-data" style="display:none">
+      <button id="btn-export-json" onclick="exportJSON()" style="width:100%;padding:10px 0;background:var(--accent);color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:14px"></button>
     </div>
 
     <div class="modal-note" id="modal-note"></div>
@@ -892,7 +898,8 @@ const I = {
     modalNote:'尚無 API Key？前往 <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> 免費申請。<br>本工具直接從瀏覽器呼叫 Anthropic API，不需要後端伺服器。',
     sys:'你是一位資深 IT 工程師，專精於企業 IT 基礎設施的故障排除與維護。\n\n專業範疇：網路（CCTV、Wi-Fi、DNS）、硬體（Server、NAS、印表機）、軟體（AD、SQL、Exchange、Office、Outlook）。\n\n回應：使用繁體中文、先給診斷關鍵問題、具體命令用 code block、依嚴重程度排列、結尾加預防建議。',
     q:{cctv:'CCTV攝影機突然全部斷線，NVR顯示離線，PoE供電正常，如何快速診斷？',wifi:'辦公室Wi-Fi連線不穩定，部分電腦無法連線，請協助診斷',isp:'ISP線路全斷，如何快速切換備援網路？',dns:'DNS解析失敗的完整排查流程，包含常見錯誤碼說明','local-ip':'本機IP設定問題的完整排查步驟與常見原因',server:'伺服器開機後沒有POST畫面，無任何Beep聲，請給我診斷步驟',nas:'Synology NAS RAID1出現降級警告，一顆硬碟故障，緊急處理步驟',printer:'Windows 11電腦無法連線網路印表機，顯示離線，如何排查？',rma:'硬體設備RMA申請流程與需要準備的資料',maintenance:'IT設備預防性維護計劃，包含主機、NAS、印表機的巡檢項目',asset:'IT硬體設備資產管理清單的建立方式與追蹤欄位建議',ad:'Active Directory DC複寫失敗，repadmin顯示錯誤，完整排查流程',sql:'SQL Server 2019連線失敗，錯誤碼18456，如何診斷與修復',exchange:'Exchange郵件佇列大量累積，郵件無法送出，如何緊急處理',office:'Office 365顯示「產品停用」，KMS授權問題如何排查修復',outlook:'Outlook 2021無法連線Exchange Server，顯示需要密碼，OAuth問題排查',eventlog:'Windows事件日誌分析方法，如何快速找出IT問題根因',escalate:'IT問題升級二線支援時需要準備哪些資訊和日誌',ticket:'IT問題解決後如何撰寫知識庫文章和更新Runbook'},
-    quickKeys:['cctv','ad','exchange','nas']
+    quickKeys:['cctv','ad','exchange','nas'],
+    dataTab:'資料匯出', exportBtn:'匯出 JSON'
   },
   en:{
     lang:'en',next:'中',
@@ -961,7 +968,8 @@ const I = {
     modalNote:'No API Key? Get one free at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>.<br>This tool calls the Anthropic API directly from your browser — no backend needed.',
     sys:'You are a senior IT engineer specializing in enterprise IT infrastructure troubleshooting.\n\nAreas: Networking (CCTV, Wi-Fi, DNS), Hardware (Server, NAS, Printer), Software (AD, SQL, Exchange, Office, Outlook).\n\nStyle: Respond in English. Start with key diagnostic questions. Use code blocks for commands. Order steps by severity. End with a prevention tip.',
     q:{cctv:'All CCTV cameras suddenly went offline. NVR shows disconnected. PoE power seems OK. How do I diagnose this quickly?',wifi:'Office Wi-Fi is unstable, some computers cannot connect. Help me diagnose.',isp:'ISP line is completely down. How do I quickly switch to a backup network?',dns:'DNS resolution is failing. Full troubleshooting steps including common error codes.','local-ip':'Full troubleshooting steps for local IP configuration issues and common causes.',server:'Server has no POST screen after power on, no beep sounds. Give me diagnostic steps.',nas:'Synology NAS RAID1 degraded alert, one drive failed. Emergency steps?',printer:'Windows 11 PC cannot connect to network printer, shows offline. How to troubleshoot?',rma:'Hardware RMA process and what information needs to be prepared.',maintenance:'IT preventive maintenance plan covering servers, NAS, and printers.',asset:'How to build an IT hardware asset register and what fields to track.',ad:'Active Directory DC replication failure, repadmin shows errors. Full troubleshooting flow.',sql:'SQL Server 2019 connection failure, error 18456. How to diagnose and fix.',exchange:'Exchange mail queue building up, mail cannot be sent. Emergency handling steps.',office:'Office 365 shows Product Deactivated. How to troubleshoot KMS licensing issue.',outlook:'Outlook 2021 cannot connect to Exchange, keeps asking for password. OAuth troubleshooting.',eventlog:'How to analyze Windows Event Logs to quickly find root cause of IT issues.',escalate:'What information and logs to prepare when escalating an IT issue to L2 support.',ticket:'How to write a knowledge base article and update the runbook after resolving an IT issue.'},
-    quickKeys:['cctv','ad','exchange','nas']
+    quickKeys:['cctv','ad','exchange','nas'],
+    dataTab:'Data Export', exportBtn:'Export JSON'
   }
 };
 
@@ -1061,6 +1069,7 @@ function applyLang(){
   $t('modal-title',T.modalTitle); $t('modal-sub',T.modalSub);
   $t('modal-label',T.modalLabel); $h('modal-note',T.modalNote);
   $t('modal-cancel',T.modalCancel); $t('modal-save',T.modalSave);
+  $t('modal-tab-data', T.dataTab); $t('btn-export-json', T.exportBtn);
   renderHistory();
 }
 
@@ -1393,6 +1402,85 @@ function saveProviderSettings(){
   closeModal();
 }
 
+
+/*
+ * JSON Export Schema (Phase 1 → Phase 2 import contract)
+ *
+ * Top-level: { version: 1, guides: { server, network, printer }, nodes: { zh, en } }
+ *
+ * Each guide tree:
+ *   { zh: { title, device }, en: { title, device }, steps: [ stepObject, ... ] }
+ *
+ * Each step object:
+ *   { zh: { q, desc }, en: { q, desc }, tech: { zh: [], en: [] }, no: string|actionObj, yes: string|actionObj }
+ *   Optional three-choice step: type3: true, opt1, opt2, opt3, res1, res2, res3
+ *
+ * actionObj: { type: 'action'|'resolved'|'escalate', zh: string, en: string }
+ *
+ * nodes.zh / nodes.en: flat objects keyed by node-card key (e.g. nIpTitle, nIpSub, ...),
+ *   each value is a string (title or sub text of a node card)
+ */
+function buildExportData() {
+  const guidesData = typeof serializeGuides === 'function' ? serializeGuides() : null;
+  const nodesData  = typeof serializeNodes  === 'function' ? serializeNodes()  : null;
+  return { version: 1, guides: guidesData, nodes: nodesData };
+}
+
+function serializeGuides() {
+  function serializeStep(step) {
+    const out = {
+      zh:   { q: step.zh.q, desc: step.zh.desc },
+      en:   { q: step.en.q, desc: step.en.desc },
+      tech: { zh: step.tech.zh.slice(), en: step.tech.en.slice() },
+      no:   step.no,
+      yes:  step.yes
+    };
+    if (step.type3 === true) {
+      out.type3 = true;
+      out.opt1 = step.opt1; out.opt2 = step.opt2; out.opt3 = step.opt3;
+      out.res1 = step.res1; out.res2 = step.res2; out.res3 = step.res3;
+    }
+    return out;
+  }
+  const result = {};
+  Object.keys(GUIDES).forEach(function(key) {
+    const g = GUIDES[key];
+    result[key] = {
+      zh:    { title: g.zh.title, device: g.zh.device },
+      en:    { title: g.en.title, device: g.en.device },
+      steps: g.steps.map(serializeStep)
+    };
+  });
+  return result;
+}
+
+function serializeNodes() {
+  const keys = [
+    'nIpTitle','nIpSub','nDnsTitle','nDnsSub','nCctvTitle',
+    'nWifiTitle','nWifiSub','nIspTitle','nIspSub',
+    'hwSTitle','hwSSub','hwNTitle','hwNSub','hwPTitle','hwPSub',
+    'hwRmaTitle','hwRmaSub','hwMaintTitle','hwMaintSub','hwAssetTitle','hwAssetSub',
+    'swAdTitle','swAdSub','swSqlTitle','swSqlSub','swExTitle','swExSub',
+    'swOfficeTitle','swOfficeSub','swOlTitle','swOlSub',
+    'swLogTitle','swLogSub','swEscTitle','swEscSub','swTicketTitle','swTicketSub'
+  ];
+  const zh = {}, en = {};
+  keys.forEach(function(k) { zh[k] = I.zh[k]; en[k] = I.en[k]; });
+  return { zh: zh, en: en };
+}
+
+function exportJSON() {
+  const data = buildExportData();
+  const json = JSON.stringify(data, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'it-diagnostic-data.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+}
 
 // ── Guided Steps Data ────────────────────────────────────────────────────────
 const GUIDES = {

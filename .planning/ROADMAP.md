@@ -28,11 +28,13 @@
 4. The file has a top-level `"version"` field
 5. All existing features (AI chat, guided diagnosis, theme, language, Runbook) work without regression
 
-**Plans:**
-1. **Design JSON schema** — define the full export schema covering GUIDES steps and tree-section node cards, with version field
-2. **Implement GUIDES serializer** — write JS function to serialize the GUIDES object into the schema
-3. **Implement tree-section serializer + Export button** — serialize tree-section i18n content, add export trigger to UI
-4. **Regression check** — manual verification that all existing features are unaffected
+**Plans:** 4 plans
+
+Plans:
+- [x] 01-PLAN-01.md — Define JSON schema and implement buildExportData() scaffold
+- [x] 01-PLAN-02.md — Implement serializeGuides() for all three GUIDES trees
+- [x] 01-PLAN-03.md — Implement serializeNodes(), exportJSON(), and Data tab UI
+- [x] 01-PLAN-04.md — Human regression verification of export and all existing features
 
 ---
 
@@ -97,3 +99,4 @@
 ---
 
 *Roadmap created: 2026-06-15*
+*Phase 1 plans finalized: 2026-06-15*
