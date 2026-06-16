@@ -899,7 +899,15 @@ const I = {
     sys:'你是一位資深 IT 工程師，專精於企業 IT 基礎設施的故障排除與維護。\n\n專業範疇：網路（CCTV、Wi-Fi、DNS）、硬體（Server、NAS、印表機）、軟體（AD、SQL、Exchange、Office、Outlook）。\n\n回應：使用繁體中文、先給診斷關鍵問題、具體命令用 code block、依嚴重程度排列、結尾加預防建議。',
     q:{cctv:'CCTV攝影機突然全部斷線，NVR顯示離線，PoE供電正常，如何快速診斷？',wifi:'辦公室Wi-Fi連線不穩定，部分電腦無法連線，請協助診斷',isp:'ISP線路全斷，如何快速切換備援網路？',dns:'DNS解析失敗的完整排查流程，包含常見錯誤碼說明','local-ip':'本機IP設定問題的完整排查步驟與常見原因',server:'伺服器開機後沒有POST畫面，無任何Beep聲，請給我診斷步驟',nas:'Synology NAS RAID1出現降級警告，一顆硬碟故障，緊急處理步驟',printer:'Windows 11電腦無法連線網路印表機，顯示離線，如何排查？',rma:'硬體設備RMA申請流程與需要準備的資料',maintenance:'IT設備預防性維護計劃，包含主機、NAS、印表機的巡檢項目',asset:'IT硬體設備資產管理清單的建立方式與追蹤欄位建議',ad:'Active Directory DC複寫失敗，repadmin顯示錯誤，完整排查流程',sql:'SQL Server 2019連線失敗，錯誤碼18456，如何診斷與修復',exchange:'Exchange郵件佇列大量累積，郵件無法送出，如何緊急處理',office:'Office 365顯示「產品停用」，KMS授權問題如何排查修復',outlook:'Outlook 2021無法連線Exchange Server，顯示需要密碼，OAuth問題排查',eventlog:'Windows事件日誌分析方法，如何快速找出IT問題根因',escalate:'IT問題升級二線支援時需要準備哪些資訊和日誌',ticket:'IT問題解決後如何撰寫知識庫文章和更新Runbook'},
     quickKeys:['cctv','ad','exchange','nas'],
-    dataTab:'資料匯出', exportBtn:'匯出 JSON'
+    dataTab:'資料匯出', exportBtn:'匯出 JSON',
+    importBtn:'匯入 JSON',
+    importWarn:'此操作將更換現有診斷資料',
+    importConfirmBtn:'確認匯入',
+    importCancelBtn:'取消',
+    importOk:'✓ 匯入成功',
+    importErrJson:'錯誤：無效的 JSON 格式',
+    importErrVersion:'錯誤：版本不符（需要版本 1）',
+    importErrFields:'錯誤：缺少必要欄位（guides 或 nodes）'
   },
   en:{
     lang:'en',next:'中',
@@ -969,7 +977,15 @@ const I = {
     sys:'You are a senior IT engineer specializing in enterprise IT infrastructure troubleshooting.\n\nAreas: Networking (CCTV, Wi-Fi, DNS), Hardware (Server, NAS, Printer), Software (AD, SQL, Exchange, Office, Outlook).\n\nStyle: Respond in English. Start with key diagnostic questions. Use code blocks for commands. Order steps by severity. End with a prevention tip.',
     q:{cctv:'All CCTV cameras suddenly went offline. NVR shows disconnected. PoE power seems OK. How do I diagnose this quickly?',wifi:'Office Wi-Fi is unstable, some computers cannot connect. Help me diagnose.',isp:'ISP line is completely down. How do I quickly switch to a backup network?',dns:'DNS resolution is failing. Full troubleshooting steps including common error codes.','local-ip':'Full troubleshooting steps for local IP configuration issues and common causes.',server:'Server has no POST screen after power on, no beep sounds. Give me diagnostic steps.',nas:'Synology NAS RAID1 degraded alert, one drive failed. Emergency steps?',printer:'Windows 11 PC cannot connect to network printer, shows offline. How to troubleshoot?',rma:'Hardware RMA process and what information needs to be prepared.',maintenance:'IT preventive maintenance plan covering servers, NAS, and printers.',asset:'How to build an IT hardware asset register and what fields to track.',ad:'Active Directory DC replication failure, repadmin shows errors. Full troubleshooting flow.',sql:'SQL Server 2019 connection failure, error 18456. How to diagnose and fix.',exchange:'Exchange mail queue building up, mail cannot be sent. Emergency handling steps.',office:'Office 365 shows Product Deactivated. How to troubleshoot KMS licensing issue.',outlook:'Outlook 2021 cannot connect to Exchange, keeps asking for password. OAuth troubleshooting.',eventlog:'How to analyze Windows Event Logs to quickly find root cause of IT issues.',escalate:'What information and logs to prepare when escalating an IT issue to L2 support.',ticket:'How to write a knowledge base article and update the runbook after resolving an IT issue.'},
     quickKeys:['cctv','ad','exchange','nas'],
-    dataTab:'Data Export', exportBtn:'Export JSON'
+    dataTab:'Data Export', exportBtn:'Export JSON',
+    importBtn:'Import JSON',
+    importWarn:'This will replace your current diagnostic content',
+    importConfirmBtn:'Confirm Import',
+    importCancelBtn:'Cancel',
+    importOk:'✓ Import successful',
+    importErrJson:'Error: invalid JSON',
+    importErrVersion:'Error: version mismatch (expected 1)',
+    importErrFields:'Error: missing required fields (guides or nodes)'
   }
 };
 
