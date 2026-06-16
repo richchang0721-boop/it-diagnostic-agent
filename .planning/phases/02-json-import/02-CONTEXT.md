@@ -18,7 +18,7 @@ The only new UI surface is additions to the existing Data tab panel (`form-data`
 ### Import control placement and layout
 - **D-01:** Import button lives in the existing Data tab panel (`id="form-data"`), stacked **vertically below** the Export button. Single-column layout, full-width buttons — matches modal style.
 - **D-02:** Import uses a **hidden `<input type="file" accept=".json">`** triggered by a styled button. No visible browser file-chooser field.
-- **D-03:** Import button uses a **secondary/muted style** (distinct from Export's accent color) to signal it is a destructive-ish action that overwrites current content. Exact color values are planner discretion — inline styles only, no new CSS classes.
+- **D-03:** Import button uses **amber warning color** (`background:#d97706;color:#fff;border:1px solid #b45309`) to signal it is a destructive-ish action that overwrites current content. Export button stays teal (`var(--accent)`). Inline styles only, no new CSS classes.
 
 ### Import flow
 - **D-04:** After the user selects a file, the app **validates first** (JSON parse + version check + required fields). If invalid → show error inline (see D-07). If valid → show inline confirmation (see D-05).
