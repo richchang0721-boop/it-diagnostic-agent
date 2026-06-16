@@ -1569,7 +1569,7 @@ function resetImportFeedback() {
 }
 
 function applyImportData(data) {
-  // Stub: fully implemented in Plans 02 and 03
+  activeGuides = data.guides;
 }
 
 // ── Guided Steps Data ────────────────────────────────────────────────────────
@@ -1834,6 +1834,7 @@ const GUIDES = {
     ]
   }
 };
+activeGuides = GUIDES;
 
 // ── Guide State ───────────────────────────────────────────────────────────────
 let guideState = { device: null, step: 0, history: [] };
