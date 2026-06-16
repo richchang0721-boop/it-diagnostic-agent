@@ -1136,6 +1136,7 @@ let pendingImportData = null;
 let editorMode = false;
 let editorDevice = 'server';
 let editorStepIndex = 0;
+let pendingDeleteStepIdx = -1;
 
 // Provider configs
 const providers = {
@@ -1335,14 +1336,259 @@ function editorResetToDefaults(){
 }
 
 // Stub functions — Plans 02–04 will replace these
-function renderEditorStepList() {}
-function renderEditorStepForm(idx) {}
 function renderEditorCardForm() {}
 function renderEditorPreview() {}
-function editorAddStep() {}
-function editorShowDeleteStep(idx) {}
-function editorConfirmDeleteStep() {}
-function editorCancelDeleteStep() {}
+
+// ── Step List + Form (Plan 02) ────────────────────────────────────────────────
+function renderEditorStepList() {
+  const guide = activeGuides[editorDevice];
+  if (!guide) return;
+  const steps = guide.steps;
+  const L2 = lang === 'zh' ? 'zh' : 'en';
+  let html = '';
+  steps.forEach(function(step, index) {
+    const isSelected = index === editorStepIndex;
+    const label = step[L2] && step[L2].q ? step[L2].q.slice(0, 30) + (step[L2].q.length > 30 ? '…' : '') : '';
+    const isType3 = step.type3 === true;
+    const rowBg = isSelected ? 'background:var(--bg3);border-left:3px solid var(--accent);' : 'background:transparent;border-left:3px solid transparent;';
+    const upBtn = index > 0
+      ? `<button onclick="event.stopPropagation();editorMoveStep(-1)" style="padding:2px 6px;background:transparent;color:var(--text3);border:1px solid var(--border2);border-radius:3px;cursor:pointer;font-size:11px;line-height:1">▲</button>`
+      : `<button style="padding:2px 6px;background:transparent;color:var(--border2);border:1px solid var(--border2);border-radius:3px;cursor:default;font-size:11px;line-height:1;opacity:0.3" disabled>▲</button>`;
+    const downBtn = index < steps.length - 1
+      ? `<button onclick="event.stopPropagation();editorMoveStep(1)" style="padding:2px 6px;background:transparent;color:var(--text3);border:1px solid var(--border2);border-radius:3px;cursor:pointer;font-size:11px;line-height:1">▼</button>`
+      : `<button style="padding:2px 6px;background:transparent;color:var(--border2);border:1px solid var(--border2);border-radius:3px;cursor:default;font-size:11px;line-height:1;opacity:0.3" disabled>▼</button>`;
+    const delBtn = `<button onclick="event.stopPropagation();editorShowDeleteStep(${index})" style="padding:2px 6px;background:transparent;color:#ff6b6b;border:1px solid rgba(255,107,107,0.4);border-radius:3px;cursor:pointer;font-size:11px;line-height:1">✕</button>`;
+    const type3Badge = isType3 ? `<span style="font-size:10px;color:var(--text3);background:var(--bg3);border:1px solid var(--border2);border-radius:3px;padding:1px 4px;margin-left:4px">⚙ type3</span>` : '';
+    html += `<div onclick="editorSelectStep(${index})" style="display:flex;align-items:center;gap:6px;padding:7px 10px;cursor:pointer;border-radius:4px;margin-bottom:3px;${rowBg}">
+  <span style="font-size:11px;font-family:var(--mono);color:var(--text3);min-width:22px">S${index + 1}</span>
+  <span style="flex:1;font-size:12px;color:var(--text1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${label}${type3Badge}</span>
+  <span style="display:flex;gap:3px;flex-shrink:0">${upBtn}${downBtn}${delBtn}</span>
+</div>`;
+  });
+  const el = document.getElementById('editor-step-list');
+  if (el) el.innerHTML = html;
+  renderEditorStepForm(editorStepIndex);
+}
+
+function editorSelectStep(idx) {
+  editorStepIndex = idx;
+  renderEditorStepList();
+}
+
+function editorMoveStep(direction) {
+  const steps = activeGuides[editorDevice].steps;
+  const newIdx = editorStepIndex + direction;
+  if (newIdx < 0 || newIdx >= steps.length) return;
+  const tmp = steps[editorStepIndex];
+  steps[editorStepIndex] = steps[newIdx];
+  steps[newIdx] = tmp;
+  editorStepIndex = newIdx;
+  applyImportData(buildExportData());
+  renderEditorStepList();
+}
+
+function renderEditorStepForm(idx) {
+  const el = document.getElementById('editor-step-form');
+  if (!el) return;
+  const guide = activeGuides[editorDevice];
+  if (!guide || !guide.steps[idx]) {
+    el.innerHTML = '';
+    return;
+  }
+  const step = guide.steps[idx];
+
+  // type3 steps are read-only
+  if (step.type3 === true) {
+    el.innerHTML = `<div style="padding:16px;color:var(--text3);font-size:12px;font-family:var(--mono);line-height:1.6">
+      此步驟為三選項步驟 (type3)，Phase 3 中不支援編輯。<br>
+      This is a three-choice step (type3) — not editable in Phase 3.
+    </div>`;
+    return;
+  }
+
+  const fieldStyle = 'width:100%;padding:5px 8px;background:var(--bg3);border:1px solid var(--border2);border-radius:4px;color:var(--text1);font-size:13px;font-family:var(--mono);box-sizing:border-box';
+  const taStyle = fieldStyle + ';resize:vertical';
+  const labelStyle = 'display:block;font-size:11px;color:var(--text3);font-family:var(--mono);margin-bottom:3px;margin-top:10px';
+  const groupStyle = 'margin-bottom:4px';
+
+  // helper: build outcome routing HTML for a direction ('no' or 'yes')
+  function outcomeHtml(dir) {
+    const dirLabel = dir === 'no' ? 'No →' : 'Yes →';
+    const val = step[dir];
+    let curType;
+    if (val === 'next') curType = 'next';
+    else if (typeof val === 'string' && val.startsWith('step')) curType = 'stepN';
+    else if (val && typeof val === 'object') curType = val.type;
+    else curType = 'next';
+
+    const opts = [
+      {v:'next', l:'繼續下一步 / Next step'},
+      {v:'action', l:'建議步驟 / Action'},
+      {v:'resolved', l:'已解決 / Resolved'},
+      {v:'escalate', l:'升級 / Escalate'},
+      {v:'stepN', l:'跳至步驟 / Jump to step'}
+    ];
+    const optionsHtml = opts.map(function(o) {
+      return `<option value="${o.v}"${curType === o.v ? ' selected' : ''}>${o.l}</option>`;
+    }).join('');
+
+    let conditional = '';
+    if (curType === 'action' || curType === 'resolved' || curType === 'escalate') {
+      const zhVal = (val && val.zh) ? val.zh.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : '';
+      const enVal = (val && val.en) ? val.en.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : '';
+      conditional = `
+        <label style="${labelStyle}">zh 文字</label>
+        <textarea id="esf${dir.charAt(0).toUpperCase()+dir.slice(1)}Zh" rows="2" oninput="editorUpdateOutcomeText('${dir}','zh',this.value)" style="${taStyle}">${zhVal}</textarea>
+        <label style="${labelStyle}">en text</label>
+        <textarea id="esf${dir.charAt(0).toUpperCase()+dir.slice(1)}En" rows="2" oninput="editorUpdateOutcomeText('${dir}','en',this.value)" style="${taStyle}">${enVal}</textarea>`;
+    } else if (curType === 'stepN') {
+      const stepNum = (typeof val === 'string' && val.startsWith('step')) ? val.replace('step', '') : '1';
+      conditional = `
+        <label style="${labelStyle}">跳至步驟號 / Jump to step #</label>
+        <input type="number" min="1" id="esf${dir.charAt(0).toUpperCase()+dir.slice(1)}Step" value="${stepNum}" oninput="editorUpdateOutcomeStep('${dir}',this.value)" style="${fieldStyle}">`;
+    }
+
+    return `<div style="${groupStyle}">
+      <label style="${labelStyle}">${dirLabel} 結果類型 / Outcome type</label>
+      <select id="esf${dir.charAt(0).toUpperCase()+dir.slice(1)}Type" onchange="editorUpdateOutcomeType('${dir}',this.value)" style="${fieldStyle};cursor:pointer">${optionsHtml}</select>
+      ${conditional}
+    </div>`;
+  }
+
+  const zhQ = (step.zh.q || '').replace(/"/g, '&quot;');
+  const enQ = (step.en.q || '').replace(/"/g, '&quot;');
+  const zhDescVal = (step.zh.desc || '').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const enDescVal = (step.en.desc || '').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const zhTech = (step.tech && step.tech.zh) ? step.tech.zh.join('\n').replace(/</g,'&lt;').replace(/>/g,'&gt;') : '';
+  const enTech = (step.tech && step.tech.en) ? step.tech.en.join('\n').replace(/</g,'&lt;').replace(/>/g,'&gt;') : '';
+
+  el.innerHTML = `<div style="padding:12px;overflow-y:auto;max-height:100%">
+    <div style="font-size:12px;font-family:var(--mono);color:var(--text3);margin-bottom:8px;border-bottom:1px solid var(--border2);padding-bottom:6px">S${idx + 1} — Step Editor</div>
+
+    <div style="${groupStyle}">
+      <label style="${labelStyle}">zh 問題 / Question (zh)</label>
+      <input type="text" id="esfQzh" value="${zhQ}" oninput="editorUpdateStepField('zh','q',this.value)" style="${fieldStyle}">
+      <label style="${labelStyle}">en Question</label>
+      <input type="text" id="esfQen" value="${enQ}" oninput="editorUpdateStepField('en','q',this.value)" style="${fieldStyle}">
+    </div>
+
+    <div style="${groupStyle}">
+      <label style="${labelStyle}">zh 說明 / Description (zh)</label>
+      <textarea id="esfDzh" rows="2" oninput="editorUpdateStepField('zh','desc',this.value)" style="${taStyle}">${zhDescVal}</textarea>
+      <label style="${labelStyle}">en Description</label>
+      <textarea id="esfDen" rows="2" oninput="editorUpdateStepField('en','desc',this.value)" style="${taStyle}">${enDescVal}</textarea>
+    </div>
+
+    <div style="${groupStyle}">
+      <label style="${labelStyle}">zh 技術細節 / Tech detail (zh) — 每行一項 / one item per line</label>
+      <textarea id="esfTzh" rows="4" oninput="editorUpdateTech('zh',this.value)" style="${taStyle}">${zhTech}</textarea>
+      <label style="${labelStyle}">en Tech detail — one item per line</label>
+      <textarea id="esfTen" rows="4" oninput="editorUpdateTech('en',this.value)" style="${taStyle}">${enTech}</textarea>
+    </div>
+
+    <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border2)">
+      <div style="font-size:11px;font-family:var(--mono);color:var(--text3);margin-bottom:6px">Outcome Routing</div>
+      ${outcomeHtml('no')}
+      ${outcomeHtml('yes')}
+    </div>
+  </div>`;
+}
+
+function editorUpdateStepField(fieldLang, field, value) {
+  activeGuides[editorDevice].steps[editorStepIndex][fieldLang][field] = value;
+  applyImportData(buildExportData());
+  // Refresh only the step list to update label without re-rendering form (avoids cursor-jump)
+  const listEl = document.getElementById('editor-step-list');
+  if (!listEl) return;
+  const steps = activeGuides[editorDevice].steps;
+  const displayLang = lang === 'zh' ? 'zh' : 'en';
+  const savedIdx = editorStepIndex;
+  let html = '';
+  steps.forEach(function(step, index) {
+    const isSelected = index === savedIdx;
+    const labelText = step[displayLang] && step[displayLang].q ? step[displayLang].q.slice(0, 30) + (step[displayLang].q.length > 30 ? '…' : '') : '';
+    const isType3 = step.type3 === true;
+    const rowBg = isSelected ? 'background:var(--bg3);border-left:3px solid var(--accent);' : 'background:transparent;border-left:3px solid transparent;';
+    const upBtn = index > 0
+      ? `<button onclick="event.stopPropagation();editorMoveStep(-1)" style="padding:2px 6px;background:transparent;color:var(--text3);border:1px solid var(--border2);border-radius:3px;cursor:pointer;font-size:11px;line-height:1">▲</button>`
+      : `<button style="padding:2px 6px;background:transparent;color:var(--border2);border:1px solid var(--border2);border-radius:3px;cursor:default;font-size:11px;line-height:1;opacity:0.3" disabled>▲</button>`;
+    const downBtn = index < steps.length - 1
+      ? `<button onclick="event.stopPropagation();editorMoveStep(1)" style="padding:2px 6px;background:transparent;color:var(--text3);border:1px solid var(--border2);border-radius:3px;cursor:pointer;font-size:11px;line-height:1">▼</button>`
+      : `<button style="padding:2px 6px;background:transparent;color:var(--border2);border:1px solid var(--border2);border-radius:3px;cursor:default;font-size:11px;line-height:1;opacity:0.3" disabled>▼</button>`;
+    const delBtn = `<button onclick="event.stopPropagation();editorShowDeleteStep(${index})" style="padding:2px 6px;background:transparent;color:#ff6b6b;border:1px solid rgba(255,107,107,0.4);border-radius:3px;cursor:pointer;font-size:11px;line-height:1">✕</button>`;
+    const type3Badge = isType3 ? `<span style="font-size:10px;color:var(--text3);background:var(--bg3);border:1px solid var(--border2);border-radius:3px;padding:1px 4px;margin-left:4px">⚙ type3</span>` : '';
+    html += `<div onclick="editorSelectStep(${index})" style="display:flex;align-items:center;gap:6px;padding:7px 10px;cursor:pointer;border-radius:4px;margin-bottom:3px;${rowBg}">
+  <span style="font-size:11px;font-family:var(--mono);color:var(--text3);min-width:22px">S${index + 1}</span>
+  <span style="flex:1;font-size:12px;color:var(--text1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${labelText}${type3Badge}</span>
+  <span style="display:flex;gap:3px;flex-shrink:0">${upBtn}${downBtn}${delBtn}</span>
+</div>`;
+  });
+  listEl.innerHTML = html;
+}
+
+function editorUpdateTech(langKey, rawText) {
+  const arr = rawText.split('\n').filter(function(s){ return s.trim() !== ''; });
+  activeGuides[editorDevice].steps[editorStepIndex].tech[langKey] = arr;
+  applyImportData(buildExportData());
+}
+
+function editorUpdateOutcomeType(dir, type) {
+  const step = activeGuides[editorDevice].steps[editorStepIndex];
+  if (type === 'next') step[dir] = 'next';
+  else if (type === 'stepN') step[dir] = 'step1';
+  else step[dir] = { type: type, zh: '', en: '' };
+  applyImportData(buildExportData());
+  renderEditorStepForm(editorStepIndex);
+}
+
+function editorUpdateOutcomeText(dir, langKey, value) {
+  const step = activeGuides[editorDevice].steps[editorStepIndex];
+  if (step[dir] && typeof step[dir] === 'object') {
+    step[dir][langKey] = value;
+    applyImportData(buildExportData());
+  }
+}
+
+function editorUpdateOutcomeStep(dir, value) {
+  const n = parseInt(value) || 1;
+  activeGuides[editorDevice].steps[editorStepIndex][dir] = 'step' + n;
+  applyImportData(buildExportData());
+}
+
+function editorAddStep() {
+  const newStep = {
+    zh: { q: '新步驟', desc: '' },
+    en: { q: 'New Step', desc: '' },
+    tech: { zh: [], en: [] },
+    no: 'next',
+    yes: { type: 'resolved', zh: '', en: '' }
+  };
+  activeGuides[editorDevice].steps.push(newStep);
+  editorStepIndex = activeGuides[editorDevice].steps.length - 1;
+  applyImportData(buildExportData());
+  renderEditorStepList();
+}
+
+function editorShowDeleteStep(idx) {
+  pendingDeleteStepIdx = idx;
+  document.getElementById('editor-step-delete-confirm').style.display = 'block';
+}
+
+function editorConfirmDeleteStep() {
+  if (pendingDeleteStepIdx < 0) return;
+  const steps = activeGuides[editorDevice].steps;
+  steps.splice(pendingDeleteStepIdx, 1);
+  editorStepIndex = Math.min(editorStepIndex, Math.max(0, steps.length - 1));
+  pendingDeleteStepIdx = -1;
+  document.getElementById('editor-step-delete-confirm').style.display = 'none';
+  applyImportData(buildExportData());
+  renderEditorStepList();
+}
+
+function editorCancelDeleteStep() {
+  pendingDeleteStepIdx = -1;
+  document.getElementById('editor-step-delete-confirm').style.display = 'none';
+}
 
 // ── End Editor Mode ───────────────────────────────────────────────────────────
 
@@ -1702,8 +1948,8 @@ function serializeGuides() {
     return out;
   }
   const result = {};
-  Object.keys(GUIDES).forEach(function(key) {
-    const g = GUIDES[key];
+  Object.keys(activeGuides).forEach(function(key) {
+    const g = activeGuides[key];
     result[key] = {
       zh:    { title: g.zh.title, device: g.zh.device },
       en:    { title: g.en.title, device: g.en.device },
