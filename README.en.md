@@ -14,6 +14,7 @@
 
 - **Interactive Decision Tree** — Network, Hardware, Software diagnostic modules
 - **Guided Deep Diagnosis** — Step-by-step YES/NO flow, perfect for 3am troubleshooting
+- **Decision Tree Editor** — Add/edit diagnostic content via forms, no coding required
 - **Runbook Mode** — Hide AI panel, pure decision tree for enterprise SOP demos
 - **Multi-Model Support** — Claude, Gemini, OpenAI-compatible, Ollama local models
 - **Ollama Setup Guide** — Confirmation checklist when switching to local model
@@ -43,6 +44,51 @@ Click the **🔍 Deep Diagnosis** button to enter guided step mode:
 | 🖥️ PC/Server Won't Boot | 8 steps | Power → PSU → POST/Beep → RAM → Board visual → Minimal config → CMOS reset |
 | 🌐 Network Disconnection | 8 steps | Scope → Link light → Cable tester/568B → IP → Ping gateway → Ping 8.8.8.8 → DNS |
 | 🖨️ Printer Not Printing | 8 steps | Power → Jam/supplies → Ping IP → Print queue → Test from other PC → Self-test → Driver → GPO |
+
+---
+
+## Decision Tree Editor
+
+Click the **Editor** button in the topbar to edit all diagnostic content directly in the browser — **no code changes required**. This lets any IT staff maintain and extend the diagnostic flows without relying on a developer.
+
+### Editor Interface
+
+In editor mode, the main view switches to an editor on the left + live preview on the right, with two tabs:
+
+- **GUIDES Editor** — edit the guided deep-diagnosis steps
+- **Node Cards Editor** — edit the text content of decision tree cards
+
+### GUIDES Step Editing
+
+- **Add / delete / reorder** steps (▲▼ move up/down)
+- Edit each step's question, description, and technical details in both zh and en
+- **Routing via dropdown** (go to next step / jump to a specific step / show result) — prevents typos
+- Technical details edited in a textarea, one item per line
+
+### Node Card Editing
+
+- Edit card title, description, and step lists (both languages)
+- Reflected instantly in the preview pane
+
+### Live Preview
+
+- The right pane shows the **actual rendered output** (WYSIWYG)
+- **Updates on every keystroke** — no save button needed
+- Follows the current language toggle (zh / en)
+
+### Safety Features
+
+- All edits **auto-save** to browser localStorage — survive page refresh
+- **Deleting steps** requires confirmation (destructive action)
+- **"Reset to Defaults"** button: one-click clear all custom content and restore the original
+- Editor content can be **exported as versioned JSON** for backup or sharing
+
+### Export / Import (Settings → Data tab)
+
+- **Export JSON** — download all current diagnostic content as `it-diagnostic-data.json`
+- **Import JSON** — upload a JSON file to replace existing content, with filename confirmation and validation (format / version / fields)
+
+> Design principle: users can only edit "diagnostic content" (card text, steps); UI strings and button labels stay locked to prevent accidental interface breakage.
 
 ---
 
