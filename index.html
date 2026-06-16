@@ -1958,7 +1958,7 @@ function renderGuideStep() {
 }
 
 function guideAnswer(answer) {
-  const g = GUIDES[guideState.device];
+  const g = activeGuides[guideState.device];
   const step = g.steps[guideState.step];
   const L2 = lang === 'zh' ? 'zh' : 'en';
   const outcome = step[answer];
