@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: in_progress
-last_updated: "2026-06-16T00:00:00.000Z"
+last_updated: "2026-06-16T03:14:09.545Z"
 progress:
   total_phases: 3
-  completed_phases: 1
-  total_plans: 13
-  completed_plans: 5
-  percent: 38
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 6
+  percent: 0
 ---
 
 # Project State
@@ -26,7 +26,7 @@ See: `.planning/PROJECT.md` (updated 2026-06-15)
 | Phase | Status | Progress |
 |-------|--------|----------|
 | 1 — JSON Export | ✓ Complete | 4/4 plans |
-| 2 — JSON Import | ↻ In progress | 1/4 plans |
+| 2 — JSON Import | ↻ In progress | 2/4 plans |
 | 3 — Form-based Editor UI | ○ Not started | 0/5 plans |
 
 ## Phase Gate Rule
@@ -39,7 +39,8 @@ Implement and manually verify Phase 2 completely before starting Phase 3.
 - Vertical MVP mode: each phase delivers an independently useful increment
 - Interactive workflow mode: confirm at checkpoints
 - Plan Check + Verifier agents enabled for each phase
-- applyImportData is a stub through Plan 01; Plans 02 and 03 complete it
+- applyImportData() now sets activeGuides = data.guides (Plan 02); node cards wired in Plan 03
+- activeGuides mutable wrapper established: const GUIDES unchanged, rendering reads activeGuides
 - resetImportFeedback clears both UI state and pendingImportData on every modal open
 
 ---
