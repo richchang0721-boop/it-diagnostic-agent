@@ -1851,7 +1851,7 @@ function closeGuide() {
 }
 
 function handleOpt(outcome) {
-  const g = GUIDES[guideState.device];
+  const g = activeGuides[guideState.device];
   const step = g.steps[guideState.step];
   const L2 = lang === 'zh' ? 'zh' : 'en';
 
