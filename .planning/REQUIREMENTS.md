@@ -10,28 +10,44 @@
 
 ### Phase 1 — JSON Export
 
-- [ ] **EXPORT-01**: User can trigger a "Export JSON" action that downloads a JSON file containing all GUIDES step tree data (server, network, printer — both zh and en fields, tech details, and outcome routing)
-- [ ] **EXPORT-02**: The same JSON export includes all static tree-section node card content (both zh and en), structured for re-import
-- [ ] **EXPORT-03**: The exported JSON includes a `version` field (e.g., `"version": 1`) for future compatibility checking
+- [x] **EXPORT-01**: User can trigger a "Export JSON" action that downloads a JSON file containing all GUIDES step tree data (server, network, printer — both zh and en fields, tech details, and outcome routing)
+- [x] **EXPORT-02**: The same JSON export includes all tree-section node card content (both zh and en), structured for re-import
+- [x] **EXPORT-03**: The exported JSON includes a `version` field for compatibility checking
 
 ### Phase 2 — JSON Import
 
-- [ ] **IMPORT-01**: User can upload a JSON file; the app validates its `version` field and structural integrity before applying it
-- [ ] **IMPORT-02**: On successful import, the decision tree nodes and GUIDES steps render from the imported data instead of the hardcoded values
-- [ ] **IMPORT-03**: On import failure (bad JSON, wrong version, missing required fields), a clear error message is shown and all existing functionality remains intact
+- [x] **IMPORT-01**: User can upload a JSON file; the app validates its `version` field and structural integrity before applying it
+- [x] **IMPORT-02**: On successful import, the decision tree nodes and GUIDES steps render from the imported data instead of the hardcoded values
+- [x] **IMPORT-03**: On import failure (bad JSON, wrong version, missing required fields), a clear error message is shown and all existing functionality remains intact
 
 ### Phase 3 — Form-based Editor UI
 
-- [ ] **EDITOR-01**: User can add or edit GUIDES steps via a form with separate zh and en text fields (step text, tech details, yes/no outcome routing)
-- [ ] **EDITOR-02**: User can add or edit static tree node cards via a form with separate zh and en fields (label, description, etc.)
-- [ ] **EDITOR-03**: Editor shows a live preview of changes before saving
-- [ ] **EDITOR-04**: Editor state is saved to `localStorage` so changes survive page refresh
-- [ ] **EDITOR-05**: User can export the current editor state as a versioned JSON file (same format as Phase 1 export)
+- [x] **EDITOR-01**: User can add or edit GUIDES steps via a form with separate zh and en text fields (step text, tech details, yes/no outcome routing)
+- [x] **EDITOR-02**: User can add or edit tree node cards via a form with separate zh and en fields (label, description, etc.)
+- [x] **EDITOR-03**: Editor shows a live preview of changes before saving
+- [x] **EDITOR-04**: Editor state is saved to `localStorage` so changes survive page refresh
+- [x] **EDITOR-05**: User can export the current editor state as a versioned JSON file
+
+### Post-v1 — Dynamic Decision Tree
+
+- [x] **TREE-01**: User can add and delete decision-tree nodes
+- [x] **TREE-02**: User can reorder nodes within Network, Hardware, and Software sections
+- [x] **TREE-03**: User can create and delete directed connections between nodes
+- [x] **TREE-04**: Connections support separate zh/en labels and navigation to the target node
+- [x] **TREE-05**: JSON version 2 persists dynamic nodes and edges while version 1 imports remain compatible
+
+### Post-v1 — Dynamic GUIDES Books
+
+- [x] **GUIDE-01**: User can add, delete, and rename GUIDES Books
+- [x] **GUIDE-02**: Each Book supports separate zh/en titles and device labels
+- [x] **GUIDE-03**: Any decision-tree node can link to any GUIDES Book
+- [x] **GUIDE-04**: Deleting a Book reports and clears decision-tree node references
+- [x] **GUIDE-05**: Dynamic Books and their steps persist through JSON and localStorage
 
 ### Non-Regression Requirements (all phases)
 
-- [ ] **COMPAT-01**: All existing diagnosis flows, AI chat, guided deep diagnosis, theme toggle, bilingual toggle, and Runbook mode continue to work after every phase
-- [ ] **COMPAT-02**: No new external dependencies are introduced; all code stays in `index.html`
+- [x] **COMPAT-01**: All existing diagnosis flows, AI chat, guided deep diagnosis, theme toggle, bilingual toggle, and Runbook mode continue to work after every phase
+- [x] **COMPAT-02**: No new external dependencies are introduced; all code stays in `index.html`
 
 ---
 

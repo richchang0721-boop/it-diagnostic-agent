@@ -2,13 +2,13 @@
 
 ## What This Is
 
-A browser-based IT diagnostic tool (single `index.html`) that guides IT staff through structured troubleshooting via a guided step-by-step diagnosis wizard and an AI chat interface. The project is adding a **Decision Tree Editor Mode** so non-developer IT staff can add and edit all diagnostic content (guided steps and static tree node cards) without touching HTML or JavaScript.
+A browser-based IT diagnostic tool (single `index.html`) that guides IT staff through structured troubleshooting via a guided step-by-step diagnosis wizard and an AI chat interface. Its **Decision Tree Editor Mode** lets non-developer IT staff manage dynamic GUIDES Books, guided steps, tree nodes, bilingual content, ordering, and directed node connections without touching HTML or JavaScript.
 
 The audience is IT staff at an organization who currently rely on developers to update diagnostic content — the editor removes that dependency.
 
 ## Core Value
 
-Non-developer IT staff can update all diagnostic content (guided steps and tree node cards, both zh and en) without touching code, and export the result as a versioned JSON file.
+Non-developer IT staff can update the complete diagnostic structure and content without touching code, and export the result as a versioned JSON file.
 
 ## Requirements
 
@@ -24,16 +24,13 @@ Non-developer IT staff can update all diagnostic content (guided steps and tree 
 
 ### Active
 
-- [ ] **EXPORT-01** — Serialize all GUIDES step data into a downloadable JSON file with a `version` field
-- [ ] **EXPORT-02** — Serialize all static tree-section node card content into the same JSON export
-- [ ] **IMPORT-01** — Read an uploaded JSON file and validate its version and structure
-- [ ] **IMPORT-02** — Dynamically render the decision tree and GUIDES from imported data, replacing hardcoded content
-- [ ] **IMPORT-03** — Show a clear error message on import failure; never break existing UI
-- [ ] **EDITOR-01** — Form-based UI to add/edit GUIDES steps (both zh and en fields)
-- [ ] **EDITOR-02** — Form-based UI to add/edit static tree node cards (both zh and en fields)
-- [ ] **EDITOR-03** — Live preview of edits before saving
-- [ ] **EDITOR-04** — Save editor state to localStorage
-- [ ] **EDITOR-05** — Export editor state as a versioned JSON file (same format as EXPORT-01/02)
+- [x] JSON export/import with validation and localStorage persistence
+- [x] Form editor for bilingual GUIDES steps and node-card content
+- [x] Live preview and versioned JSON export
+- [x] Dynamic node add/delete/reorder across all three sections
+- [x] Directed node connections with bilingual labels
+- [x] Dynamic GUIDES Book add/delete/rename and arbitrary node linking
+- [x] JSON version 2 with automatic version 1 migration
 
 ### Out of Scope
 
@@ -48,7 +45,7 @@ Non-developer IT staff can update all diagnostic content (guided steps and tree 
 The existing codebase is a single-file application (`index.html`, ~1864 lines). All HTML, CSS, and JavaScript live in one file with no build system. The diagnostic content to be made editable is:
 
 1. **GUIDES** — a JS object at `index.html:1398–1657` containing three step trees (server, network, printer). Each step has `zh`/`en` content, `tech` details, and `yes`/`no` outcome routing.
-2. **Tree-section HTML** — static markup at `index.html:449–643` rendering clickable node cards. Currently rendered by `applyLang()` via the i18n engine; text content lives in the `I` (i18n data) object at lines 827–965.
+2. **Decision tree** — rendered dynamically from `activeTree.nodes` and `activeTree.edges`; built-in legacy content is converted into the dynamic model on first load.
 
 The business trigger for this feature: the manager asked "will every IT person be able to modify this in the future?" — the editor directly answers that.
 
@@ -87,4 +84,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-06-15 after initialization*
+*Last updated: 2026-06-23 after dynamic decision-tree enhancement*

@@ -18,14 +18,16 @@ See `.planning/PROJECT.md` for full context.
 
 This project uses GSD (Get Shit Done) for structured phase-based delivery.
 
-### Current phase
+### Current status
 
-**Phase 1 — JSON Export** (see `.planning/ROADMAP.md`)
+**Milestone v1.0 complete.** A post-v1 dynamic decision-tree enhancement now supports node CRUD, ordering, and directed node connections while remaining a single static HTML file.
 
 ### Phase gate rule
 
-Complete and manually verify each phase before starting the next.
-Phases: JSON Export → JSON Import → Form-based Editor UI.
+The original phases are complete:
+JSON Export → JSON Import → Form-based Editor UI.
+
+Current JSON export format is version 2 (`guides`, legacy `nodes`, and dynamic `tree.nodes` / `tree.edges`). Version 1 imports are migrated automatically.
 
 ### Planning commands
 

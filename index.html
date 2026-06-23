@@ -68,6 +68,22 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14
 .expand-toggle svg{transition:transform .2s}.node-card.expanded .expand-toggle svg{transform:rotate(90deg)}
 .node-detail{display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
 .node-card.expanded .node-detail{display:block}
+.node-connections{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px;padding-top:8px;border-top:1px solid var(--border)}
+.node-link{font-family:var(--mono);font-size:10px;color:var(--accent2);background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.25);border-radius:999px;padding:3px 7px;cursor:pointer}
+.node-link:hover{background:rgba(59,130,246,.16)}
+.editor-card-row{display:flex;align-items:center;gap:4px;padding:6px 7px;border-radius:4px;margin-bottom:2px;border-left:3px solid transparent;color:var(--text2)}
+.editor-card-row.active{background:var(--bg3);border-left-color:var(--accent);color:var(--text1)}
+.editor-card-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;font-size:12px}
+.editor-mini-btn{width:23px;height:23px;padding:0;border:1px solid var(--border2);border-radius:4px;background:transparent;color:var(--text3);cursor:pointer;font-size:11px}
+.editor-mini-btn:hover:not(:disabled){color:var(--accent);border-color:var(--accent)}
+.editor-mini-btn:disabled{opacity:.3;cursor:default}
+.editor-field{margin-bottom:11px}
+.editor-field label{display:block;font-size:10px;color:var(--text3);font-family:var(--mono);margin-bottom:3px}
+.editor-input{width:100%;box-sizing:border-box;padding:6px 8px;background:var(--bg2);color:var(--text1);border:1px solid var(--border2);border-radius:4px;font-size:12px;font-family:var(--mono)}
+.editor-action-row{display:flex;gap:6px;margin:8px 0}
+.editor-action-btn{flex:1;padding:7px;border-radius:5px;border:1px solid rgba(0,212,170,.3);background:rgba(0,212,170,.08);color:var(--accent);cursor:pointer;font-size:12px}
+.editor-danger-btn{border-color:rgba(255,68,68,.35);background:rgba(255,68,68,.08);color:#ff6b6b}
+.editor-box{padding:9px;border:1px solid var(--border2);border-radius:6px;margin-bottom:9px;background:rgba(255,255,255,.015)}
 .detail-group{margin-bottom:10px}
 .detail-group-title{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:5px}
 .step-list{list-style:none}
@@ -681,10 +697,17 @@ body.light .guide-tech-detail code,.body.light .guide-result code{background:#e8
         <button class="tab" onclick="switchEditorTab('cards',this)" id="editor-tab-cards"></button>
       </div>
       <div id="editor-content-guides" style="flex:1;overflow-y:auto">
-        <div class="tab-row" style="margin-bottom:12px">
-          <button class="tab active" onclick="switchGuideDevice('server',this)" id="editor-dev-server"></button>
-          <button class="tab" onclick="switchGuideDevice('network',this)" id="editor-dev-network"></button>
-          <button class="tab" onclick="switchGuideDevice('printer',this)" id="editor-dev-printer"></button>
+        <div id="editor-guide-books" style="margin-bottom:12px"></div>
+        <div class="editor-box" id="editor-guide-meta" style="margin-bottom:12px">
+          <div style="font-size:11px;color:var(--accent);font-family:var(--mono);margin-bottom:7px">GUIDES Book</div>
+          <div class="editor-field"><label>名稱 / Title — zh</label><input id="editor-guide-title-zh" class="editor-input" oninput="editorUpdateGuideMeta('zh','title',this.value)"></div>
+          <div class="editor-field"><label>名稱 / Title — en</label><input id="editor-guide-title-en" class="editor-input" oninput="editorUpdateGuideMeta('en','title',this.value)"></div>
+          <div class="editor-field"><label>裝置標籤 / Device label — zh</label><input id="editor-guide-device-zh" class="editor-input" oninput="editorUpdateGuideMeta('zh','device',this.value)"></div>
+          <div class="editor-field"><label>裝置標籤 / Device label — en</label><input id="editor-guide-device-en" class="editor-input" oninput="editorUpdateGuideMeta('en','device',this.value)"></div>
+          <div class="editor-action-row">
+            <button class="editor-action-btn" onclick="editorAddGuideBook()">＋ 新增 Book / Add</button>
+            <button class="editor-action-btn editor-danger-btn" onclick="editorDeleteGuideBook()">刪除 Book / Delete</button>
+          </div>
         </div>
         <div id="editor-step-list" style="margin-bottom:12px"></div>
         <div id="editor-step-form"></div>
@@ -967,7 +990,7 @@ const I = {
     importCancelBtn:'取消',
     importOk:'✓ 匯入成功',
     importErrJson:'錯誤：無效的 JSON 格式',
-    importErrVersion:'錯誤：版本不符（需要版本 1）',
+    importErrVersion:'錯誤：版本不符（支援版本 1 或 2）',
     importErrFields:'錯誤：缺少必要欄位（guides 或 nodes）',
     editorBtn:'✎ 編輯模式',
     editorTabGuides:'GUIDES 編輯',
@@ -1082,7 +1105,7 @@ const I = {
     importCancelBtn:'Cancel',
     importOk:'✓ Import successful',
     importErrJson:'Error: invalid JSON',
-    importErrVersion:'Error: version mismatch (expected 1)',
+    importErrVersion:'Error: version mismatch (supported: 1 or 2)',
     importErrFields:'Error: missing required fields (guides or nodes)',
     editorBtn:'✎ Editor',
     editorTabGuides:'GUIDES Editor',
@@ -1133,6 +1156,7 @@ let sessionHistory = JSON.parse(localStorage.getItem('it_hist') || '[]');
 let isLoading = false;
 let modalTab = 'claude';
 let activeGuides;
+let activeTree;
 let pendingImportData = null;
 let editorMode = false;
 let editorDevice = 'server';
@@ -1242,14 +1266,13 @@ function applyLang(){
   $t('editor-reset-cancel-btn', T.editorCancel);
   $t('editor-preview-title', T.editorPreviewTitle);
   $t('editor-export-btn', T.editorExportBtn);
-  $t('editor-dev-server', T.editorDevServer);
-  $t('editor-dev-network', T.editorDevNetwork);
-  $t('editor-dev-printer', T.editorDevPrinter);
   $t('editor-add-step-btn', T.editorAddStep);
   $t('editor-delete-confirm-btn', T.editorConfirm);
   $t('editor-delete-cancel-btn', T.editorCancel);
   $t('editor-delete-warn-text', T.editorDeleteWarn);
   $t('editor-save-ok', T.editorSaveOk);
+  if (typeof activeTree !== 'undefined' && activeTree) renderDecisionTree();
+  if (typeof activeGuides !== 'undefined' && activeGuides && typeof renderGuideBookBar === 'function') renderGuideBookBar();
   renderHistory();
   if (typeof editorMode !== 'undefined' && editorMode) { renderEditorPreview(); }
 }
@@ -1284,6 +1307,8 @@ function toggleEditorMode(){
     if(editorPanel) editorPanel.style.display='flex';
     if(previewPanel) previewPanel.style.display='flex';
     if(editorBtn) editorBtn.classList.add('active');
+    ensureEditorGuideSelection();
+    renderGuideBookBar();
     renderEditorStepList();
     renderEditorPreview();
   } else {
@@ -1306,12 +1331,93 @@ function switchEditorTab(tabId, btn){
   renderEditorPreview();
 }
 
-function switchGuideDevice(device, btn){
+function switchGuideDevice(device){
+  if (!activeGuides[device]) return;
   editorDevice = device;
-  document.querySelectorAll('#editor-content-guides > .tab-row .tab').forEach(function(t){ t.classList.remove('active'); });
-  btn.classList.add('active');
   editorStepIndex = 0;
+  renderGuideBookBar();
   renderEditorStepList();
+  renderEditorPreview();
+}
+
+function ensureEditorGuideSelection() {
+  if (activeGuides[editorDevice]) return;
+  const keys = Object.keys(activeGuides);
+  editorDevice = keys.length ? keys[0] : '';
+  editorStepIndex = 0;
+}
+
+function renderGuideBookBar() {
+  const container = document.getElementById('editor-guide-books');
+  if (!container || !activeGuides) return;
+  ensureEditorGuideSelection();
+  const keys = Object.keys(activeGuides);
+  let html = '<div style="display:flex;flex-wrap:wrap;gap:6px">';
+  keys.forEach(function(key) {
+    const guide = activeGuides[key];
+    const title = guide && guide[lang] && guide[lang].title ? guide[lang].title : key;
+    html += '<button class="tab '+(key===editorDevice?'active':'')+'" onclick="switchGuideDevice(\''+escHtml(key)+'\')">'+escHtml(title)+'</button>';
+  });
+  html += '</div>';
+  container.innerHTML = html;
+  const guide = activeGuides[editorDevice];
+  const meta = document.getElementById('editor-guide-meta');
+  if (meta) meta.style.display = guide ? 'block' : 'none';
+  if (!guide) return;
+  [['editor-guide-title-zh','zh','title'],['editor-guide-title-en','en','title'],['editor-guide-device-zh','zh','device'],['editor-guide-device-en','en','device']].forEach(function(item) {
+    const el = document.getElementById(item[0]);
+    if (el && document.activeElement !== el) el.value = guide[item[1]][item[2]] || '';
+  });
+}
+
+function editorUpdateGuideMeta(langKey, field, value) {
+  const guide = activeGuides[editorDevice];
+  if (!guide) return;
+  guide[langKey][field] = value;
+  applyImportData(buildExportData());
+  renderGuideBookBar();
+  renderEditorPreview();
+  if (field === 'title' && editorActiveTab === 'cards') renderEditorCardForm();
+}
+
+function editorAddGuideBook() {
+  const id = 'guide_'+Date.now().toString(36);
+  activeGuides[id] = {
+    zh:{title:'新指南',device:'自訂 // 指南'},
+    en:{title:'New Guide',device:'Custom // Guide'},
+    steps:[{
+      zh:{q:'新步驟',desc:''},
+      en:{q:'New Step',desc:''},
+      tech:{zh:[],en:[]},
+      no:'next',
+      yes:{type:'resolved',zh:'',en:''}
+    }]
+  };
+  editorDevice = id;
+  editorStepIndex = 0;
+  applyImportData(buildExportData());
+  renderGuideBookBar();
+  renderEditorStepList();
+  renderEditorPreview();
+}
+
+function editorDeleteGuideBook() {
+  const guide = activeGuides[editorDevice];
+  if (!guide) return;
+  const refs = activeTree.nodes.filter(function(node){return node.guide===editorDevice;});
+  const title = guide[lang].title || editorDevice;
+  const refText = refs.length
+    ? (lang==='zh' ? '；另有 '+refs.length+' 個節點引用此 Book，引用將一併清除' : '; '+refs.length+' node reference(s) will also be cleared')
+    : '';
+  if (!confirm((lang==='zh'?'確認刪除 GUIDES Book「':'Delete GUIDES Book \"')+title+(lang==='zh'?'」？':'\"?')+refText)) return;
+  delete activeGuides[editorDevice];
+  refs.forEach(function(node){node.guide='';});
+  ensureEditorGuideSelection();
+  editorStepIndex = 0;
+  applyImportData(buildExportData());
+  renderGuideBookBar();
+  renderEditorStepList();
+  renderEditorCardForm();
   renderEditorPreview();
 }
 
@@ -1326,7 +1432,8 @@ function editorHideResetConfirm(){
 function editorResetToDefaults(){
   document.getElementById('editor-reset-confirm').style.display='none';
   localStorage.removeItem('it_import_data');
-  activeGuides = GUIDES;
+  activeGuides = deepCopy(DEFAULT_GUIDES);
+  activeTree = deepCopy(DEFAULT_TREE);
   const nodeKeys = [
     'nIpTitle','nIpSub','nDnsTitle','nDnsSub','nCctvTitle',
     'nWifiTitle','nWifiSub','nIspTitle','nIspSub',
@@ -1352,6 +1459,8 @@ function editorResetToDefaults(){
     I.en[k] = DEFAULT_I_EN[k];
   });
   applyLang();
+  ensureEditorGuideSelection();
+  renderGuideBookBar();
   renderEditorStepList();
   renderEditorCardForm();
   renderEditorPreview();
@@ -1456,59 +1565,28 @@ function renderGuidePreview(device, stepIndex) {
 function renderCardPreview(cardKey) {
   var el = document.getElementById('editor-preview-content');
   if (!el) return;
-
-  // Find card definition
-  var card = null;
-  for (var gi = 0; gi < EDITOR_CARD_GROUPS.length; gi++) {
-    var grp = EDITOR_CARD_GROUPS[gi];
-    for (var ci = 0; ci < grp.cards.length; ci++) {
-      if (grp.cards[ci].key === cardKey) { card = grp.cards[ci]; break; }
-    }
-    if (card) break;
+  var node = getTreeNode(cardKey);
+  if (!node) { el.innerHTML = ''; return; }
+  var html = '<div class="node-card expanded" style="cursor:default">';
+  html += '<div class="node-badge badge-'+escHtml(node.color)+'">'+escHtml(node.badge)+'</div>';
+  html += '<div class="nc-title">'+escHtml(node.title[lang] || node.id)+'</div>';
+  html += '<div class="nc-sub">'+escHtml(node.sub[lang] || '')+'</div><div class="node-detail" style="display:block">';
+  node.details.forEach(function(detail) {
+    html += '<div class="detail-group">';
+    if (detail.title[lang]) html += '<div class="detail-group-title">'+escHtml(detail.title[lang])+'</div>';
+    html += '<ul class="step-list">'+detail.items[lang].map(function(item){return '<li>'+item+'</li>';}).join('')+'</ul></div>';
+  });
+  var outgoing = activeTree.edges.filter(function(edge){return edge.from===node.id;});
+  if (outgoing.length) {
+    html += '<div class="node-connections">';
+    outgoing.forEach(function(edge) {
+      var target = getTreeNode(edge.to);
+      html += '<span class="node-link">→ '+escHtml(edge.label[lang] || (target && target.title[lang]) || edge.to)+'</span>';
+    });
+    html += '</div>';
   }
-  if (!card) { el.innerHTML = ''; return; }
-
-  var L = lang;
-  var html = '<div style="font-size:14px;font-weight:600;color:var(--text1);margin-bottom:12px">' + card.label + '</div>';
-
-  var labelStyle = 'font-size:10px;color:var(--text3);font-family:var(--mono);margin-bottom:2px;display:block';
-  var valStyle = 'font-size:13px;color:var(--text1);margin-bottom:8px';
-
-  // String keys — show both zh and en stacked
-  card.stringKeys.forEach(function(key) {
-    html += '<div style="' + labelStyle + '">' + key + '</div>';
-    html += '<div style="' + valStyle + '">';
-    html += '<span style="font-size:10px;color:var(--text3);font-family:var(--mono)">zh </span>' + (I.zh[key] || '') + '<br>';
-    html += '<span style="font-size:10px;color:var(--text3);font-family:var(--mono)">en </span>' + (I.en[key] || '');
-    html += '</div>';
-  });
-
-  // Array keys — show both zh and en stacked
-  card.arrayKeys.forEach(function(key) {
-    html += '<div style="' + labelStyle + '">' + key + ' <span style="color:var(--border2)">(array)</span></div>';
-
-    var zhVal = I.zh[key];
-    var enVal = I.en[key];
-
-    html += '<div style="margin-bottom:8px">';
-    html += '<span style="font-size:10px;color:var(--text3);font-family:var(--mono)">zh</span>';
-    if (Array.isArray(zhVal)) {
-      html += '<ul style="margin:4px 0 4px 16px;font-size:12px;color:var(--text2)">' + zhVal.map(function(s){ return '<li>'+s+'</li>'; }).join('') + '</ul>';
-    } else {
-      html += '<div style="font-size:12px;color:var(--text2);margin-left:8px">' + (zhVal || '') + '</div>';
-    }
-    html += '<span style="font-size:10px;color:var(--text3);font-family:var(--mono)">en</span>';
-    if (Array.isArray(enVal)) {
-      html += '<ul style="margin:4px 0 4px 16px;font-size:12px;color:var(--text2)">' + enVal.map(function(s){ return '<li>'+s+'</li>'; }).join('') + '</ul>';
-    } else {
-      html += '<div style="font-size:12px;color:var(--text2);margin-left:8px">' + (enVal || '') + '</div>';
-    }
-    html += '</div>';
-  });
-
-  // Bottom note
+  html += '</div></div>';
   html += '<div style="font-size:10px;color:var(--text3);font-style:italic;margin-top:8px">預覽僅供參考 / Read-only preview</div>';
-
   el.innerHTML = html;
 }
 
@@ -1517,140 +1595,344 @@ function editorShowSaveOk() {
   if (el) { el.style.display = 'block'; setTimeout(function(){ el.style.display = 'none'; }, 1500); }
 }
 
-// ── Node Cards Editor (Plan 03) ───────────────────────────────────────────────
+// ── Dynamic Decision Tree + Node Editor (v2) ─────────────────────────────────
 
-const EDITOR_CARD_GROUPS = [
-  {
-    sectionLabel: 'Network',
-    cards: [
-      { key: 'nIp',  label: 'IP / DNS / 閘道', stringKeys: ['nIpTitle','nIpSub'], arrayKeys: ['nIpSteps'] },
-      { key: 'nDns', label: 'DNS', stringKeys: ['nDnsTitle','nDnsSub'], arrayKeys: ['nDnsSteps'] },
-      { key: 'nCctv',label: 'CCTV', stringKeys: ['nCctvTitle'], arrayKeys: ['cctvG1','cctvS1','cctvG2','cctvS2','cctvG3','cctvS3'] },
-      { key: 'nWifi',label: 'Wi-Fi', stringKeys: ['nWifiTitle','nWifiSub'], arrayKeys: ['nWifiSteps'] },
-      { key: 'nIsp', label: 'ISP', stringKeys: ['nIspTitle','nIspSub'], arrayKeys: ['nIspSteps'] }
-    ]
-  },
-  {
-    sectionLabel: 'Hardware',
-    cards: [
-      { key: 'hwS',  label: '伺服器 / PC', stringKeys: ['hwSTitle','hwSSub'], arrayKeys: ['hwSG1','hwSS1','hwSG2','hwSS2'] },
-      { key: 'hwN',  label: 'NAS', stringKeys: ['hwNTitle','hwNSub'], arrayKeys: ['hwNG1','hwNS1','hwNG2','hwNS2'] },
-      { key: 'hwP',  label: '印表機', stringKeys: ['hwPTitle','hwPSub'], arrayKeys: ['hwPG1','hwPS1','hwPG2','hwPS2'] },
-      { key: 'hwRma',  label: 'RMA', stringKeys: ['hwRmaTitle','hwRmaSub'], arrayKeys: [] },
-      { key: 'hwMaint',label: '維護', stringKeys: ['hwMaintTitle','hwMaintSub'], arrayKeys: [] },
-      { key: 'hwAsset',label: '資產', stringKeys: ['hwAssetTitle','hwAssetSub'], arrayKeys: [] }
-    ]
-  },
-  {
-    sectionLabel: 'Software',
-    cards: [
-      { key: 'swAd',    label: 'Active Directory', stringKeys: ['swAdTitle','swAdSub'], arrayKeys: ['swAdG1','swAdS1','swAdG2','swAdS2','swAdG3','swAdS3'] },
-      { key: 'swSql',   label: 'SQL Server', stringKeys: ['swSqlTitle','swSqlSub'], arrayKeys: ['swSqlG1','swSqlS1','swSqlG2','swSqlS2'] },
-      { key: 'swEx',    label: 'Exchange', stringKeys: ['swExTitle','swExSub'], arrayKeys: ['swExG1','swExS1','swExG2','swExS2'] },
-      { key: 'swOffice',label: 'Office', stringKeys: ['swOfficeTitle','swOfficeSub'], arrayKeys: ['swOfficeG1','swOfficeS1','swOfficeG2','swOfficeS2'] },
-      { key: 'swOl',    label: 'Outlook', stringKeys: ['swOlTitle','swOlSub'], arrayKeys: ['swOlG1','swOlS1','swOlG2','swOlS2'] },
-      { key: 'swLog',   label: '日誌', stringKeys: ['swLogTitle','swLogSub'], arrayKeys: [] },
-      { key: 'swEsc',   label: '升級', stringKeys: ['swEscTitle','swEscSub'], arrayKeys: [] },
-      { key: 'swTicket',label: '工單', stringKeys: ['swTicketTitle','swTicketSub'], arrayKeys: [] }
-    ]
-  }
+const LEGACY_NODE_SPECS = [
+  {id:'nIp',section:'net',badge:'IP',color:'amber',title:'nIpTitle',sub:'nIpSub',action:'local-ip',details:[['nIpDtitle','nIpSteps']]},
+  {id:'nDns',section:'net',badge:'DNS',color:'amber',title:'nDnsTitle',sub:'nDnsSub',action:'dns',details:[[null,'nDnsSteps']]},
+  {id:'nCctv',section:'net',badge:'CCTV',color:'blue',title:'nCctvTitle',sub:null,action:'cctv',details:[['cctvG1','cctvS1'],['cctvG2','cctvS2'],['cctvG3','cctvS3']]},
+  {id:'nWifi',section:'net',badge:'Wi-Fi',color:'blue',title:'nWifiTitle',sub:'nWifiSub',action:'wifi',details:[[null,'nWifiSteps']]},
+  {id:'nIsp',section:'net',badge:'ISP',color:'red',title:'nIspTitle',sub:'nIspSub',action:'isp',details:[[null,'nIspSteps']]},
+  {id:'hwS',section:'hw',badge:'SERVER',color:'blue',title:'hwSTitle',sub:'hwSSub',action:'server',guide:'server',details:[['hwSG1','hwSS1'],['hwSG2','hwSS2']]},
+  {id:'hwN',section:'hw',badge:'NAS',color:'blue',title:'hwNTitle',sub:'hwNSub',action:'nas',details:[['hwNG1','hwNS1'],['hwNG2','hwNS2']]},
+  {id:'hwP',section:'hw',badge:'PRINTER',color:'blue',title:'hwPTitle',sub:'hwPSub',action:'printer',guide:'printer',details:[['hwPG1','hwPS1'],['hwPG2','hwPS2']]},
+  {id:'hwRma',section:'hw',badge:'RMA',color:'red',title:'hwRmaTitle',sub:'hwRmaSub',action:'rma',details:[]},
+  {id:'hwMaint',section:'hw',badge:'MAINT',color:'gray',title:'hwMaintTitle',sub:'hwMaintSub',action:'maintenance',details:[]},
+  {id:'hwAsset',section:'hw',badge:'ASSET',color:'gray',title:'hwAssetTitle',sub:'hwAssetSub',action:'asset',details:[]},
+  {id:'swAd',section:'sw',badge:'AD',color:'orange',title:'swAdTitle',sub:'swAdSub',action:'ad',details:[['swAdG1','swAdS1'],['swAdG2','swAdS2'],['swAdG3','swAdS3']]},
+  {id:'swSql',section:'sw',badge:'SQL',color:'orange',title:'swSqlTitle',sub:'swSqlSub',action:'sql',details:[['swSqlG1','swSqlS1'],['swSqlG2','swSqlS2']]},
+  {id:'swEx',section:'sw',badge:'EXCHANGE',color:'orange',title:'swExTitle',sub:'swExSub',action:'exchange',details:[['swExG1','swExS1'],['swExG2','swExS2']]},
+  {id:'swOffice',section:'sw',badge:'OFFICE',color:'orange',title:'swOfficeTitle',sub:'swOfficeSub',action:'office',details:[['swOfficeG1','swOfficeS1'],['swOfficeG2','swOfficeS2']]},
+  {id:'swOl',section:'sw',badge:'OUTLOOK',color:'orange',title:'swOlTitle',sub:'swOlSub',action:'outlook',details:[['swOlG1','swOlS1'],['swOlG2','swOlS2']]},
+  {id:'swLog',section:'sw',badge:'LOG',color:'amber',title:'swLogTitle',sub:'swLogSub',action:'eventlog',details:[]},
+  {id:'swEsc',section:'sw',badge:'L2',color:'red',title:'swEscTitle',sub:'swEscSub',action:'escalate',details:[]},
+  {id:'swTicket',section:'sw',badge:'TICKET',color:'teal',title:'swTicketTitle',sub:'swTicketSub',action:'ticket',details:[]}
 ];
+
+function deepCopy(value) { return JSON.parse(JSON.stringify(value)); }
+function escHtml(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, function(ch) {
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];
+  });
+}
+function normalizeLines(value) {
+  if (Array.isArray(value)) return value.slice();
+  return value ? [String(value)] : [];
+}
+
+function createTreeFromLegacyI(zh, en) {
+  const sectionOrder = {net:0,hw:0,sw:0};
+  const nodes = LEGACY_NODE_SPECS.map(function(spec, index) {
+    return {
+      id: spec.id,
+      section: spec.section,
+      order: sectionOrder[spec.section]++,
+      badge: spec.badge,
+      color: spec.color,
+      title: {zh: zh[spec.title] || spec.badge, en: en[spec.title] || spec.badge},
+      sub: {zh: spec.sub ? (zh[spec.sub] || '') : '', en: spec.sub ? (en[spec.sub] || '') : ''},
+      actionKey: spec.action || '',
+      guide: spec.guide || '',
+      details: spec.details.map(function(pair) {
+        return {
+          title: {zh: pair[0] ? (zh[pair[0]] || '') : '', en: pair[0] ? (en[pair[0]] || '') : ''},
+          items: {zh: normalizeLines(zh[pair[1]]), en: normalizeLines(en[pair[1]])}
+        };
+      })
+    };
+  });
+  return {nodes:nodes, edges:[]};
+}
+
+function normalizeTree(tree) {
+  const raw = tree && Array.isArray(tree.nodes) ? tree : {nodes:[],edges:[]};
+  const nodes = raw.nodes.map(function(node, index) {
+    return {
+      id: String(node.id || ('node_'+Date.now()+'_'+index)).replace(/[^a-zA-Z0-9_-]/g,'_'),
+      section: ['net','hw','sw'].includes(node.section) ? node.section : 'net',
+      order: Number.isFinite(node.order) ? node.order : index,
+      badge: String(node.badge || 'NODE'),
+      color: ['blue','amber','red','orange','teal','gray'].includes(node.color) ? node.color : 'blue',
+      title: {zh:String(node.title && node.title.zh || ''),en:String(node.title && node.title.en || '')},
+      sub: {zh:String(node.sub && node.sub.zh || ''),en:String(node.sub && node.sub.en || '')},
+      actionKey: String(node.actionKey || ''),
+      guide: String(node.guide || ''),
+      details: Array.isArray(node.details) ? node.details.map(function(detail) {
+        return {
+          title:{zh:String(detail.title && detail.title.zh || ''),en:String(detail.title && detail.title.en || '')},
+          items:{zh:normalizeLines(detail.items && detail.items.zh),en:normalizeLines(detail.items && detail.items.en)}
+        };
+      }) : []
+    };
+  });
+  const validIds = new Set(nodes.map(function(n){return n.id;}));
+  const edges = (Array.isArray(raw.edges) ? raw.edges : []).filter(function(edge) {
+    return validIds.has(edge.from) && validIds.has(edge.to) && edge.from !== edge.to;
+  }).map(function(edge,index) {
+    return {
+      id:String(edge.id || ('edge_'+Date.now()+'_'+index)),
+      from:String(edge.from),to:String(edge.to),
+      label:{zh:String(edge.label && edge.label.zh || ''),en:String(edge.label && edge.label.en || '')}
+    };
+  });
+  return {nodes:nodes,edges:edges};
+}
+
+function getTreeNode(id) {
+  return activeTree && activeTree.nodes ? activeTree.nodes.find(function(node){return node.id===id;}) : null;
+}
+function treeNodesInSection(section) {
+  return activeTree.nodes.filter(function(node){return node.section===section;}).sort(function(a,b){return a.order-b.order;});
+}
+function nextTreeOrder(section) {
+  const nodes = treeNodesInSection(section);
+  return nodes.length ? Math.max.apply(null,nodes.map(function(node){return node.order;}))+1 : 0;
+}
+function persistEditorData() {
+  applyImportData(buildExportData());
+  renderDecisionTree();
+  renderEditorPreview();
+}
+
+function renderDecisionTree() {
+  if (!activeTree || !activeTree.nodes) return;
+  const T = L();
+  const roots = {
+    net:{tag:T.ntNetTag,title:T.ntNetTitle,sub:T.ntNetSub,guide:'network'},
+    hw:{tag:T.ntHwTag,title:T.ntHwTitle,sub:T.ntHwSub,guide:''},
+    sw:{tag:T.ntSwTag,title:T.ntSwTitle,sub:T.ntSwSub,guide:''}
+  };
+  ['net','hw','sw'].forEach(function(section) {
+    const container = document.getElementById('section-'+section);
+    if (!container) return;
+    const root = roots[section];
+    let html = '<div class="node-root" style="cursor:default"><div class="node-tag">'+escHtml(root.tag)+'</div><div class="node-title">'+escHtml(root.title)+'</div><div class="node-sub">'+escHtml(root.sub)+'</div>';
+    if (root.guide && activeGuides[root.guide]) html += '<button class="deep-diag-btn" style="margin-top:12px" onclick="startGuide(\''+root.guide+'\')">🔍 深度排查 / Deep Diagnosis</button>';
+    html += '</div><div class="node-grid cols-3">';
+    treeNodesInSection(section).forEach(function(node) {
+      const outgoing = activeTree.edges.filter(function(edge){return edge.from===node.id;});
+      const hasDetail = node.details.length || outgoing.length || node.guide;
+      html += '<div class="node-card" data-node-id="'+escHtml(node.id)+'" onclick="'+(hasDetail?'toggleCard(this)':'askQ(\''+escHtml(node.actionKey)+'\')')+'">';
+      html += '<div class="node-badge badge-'+escHtml(node.color)+'">'+escHtml(node.badge)+'</div>';
+      html += '<div class="nc-title">'+escHtml(node.title[lang] || node.title.zh || node.id)+'</div>';
+      html += '<div class="nc-sub">'+escHtml(node.sub[lang] || '')+'</div>';
+      if (hasDetail) {
+        html += '<div class="expand-toggle"><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2l4 3-4 3"/></svg><span class="xp">'+escHtml(T.xp)+'</span></div><div class="node-detail">';
+        node.details.forEach(function(detail) {
+          html += '<div class="detail-group">';
+          if (detail.title[lang]) html += '<div class="detail-group-title">'+escHtml(detail.title[lang])+'</div>';
+          html += '<ul class="step-list">'+detail.items[lang].map(function(item){return '<li>'+item+'</li>';}).join('')+'</ul></div>';
+        });
+        if (node.guide && activeGuides[node.guide]) html += '<button class="deep-diag-btn" onclick="event.stopPropagation();startGuide(\''+node.guide+'\')">🔍 深度排查 / Deep Diagnosis</button>';
+        if (node.actionKey) html += '<button class="ask-btn" onclick="event.stopPropagation();askQ(\''+escHtml(node.actionKey)+'\')"><span class="ai">'+escHtml(T.ai)+'</span> &#8599;</button>';
+        if (outgoing.length) {
+          html += '<div class="node-connections">';
+          outgoing.forEach(function(edge) {
+            const target = getTreeNode(edge.to);
+            if (!target) return;
+            const edgeLabel = edge.label[lang] || target.title[lang] || edge.to;
+            html += '<button class="node-link" onclick="event.stopPropagation();openConnectedNode(\''+escHtml(edge.to)+'\')">→ '+escHtml(edgeLabel)+'</button>';
+          });
+          html += '</div>';
+        }
+        html += '</div>';
+      }
+      html += '</div>';
+    });
+    html += '</div>';
+    container.innerHTML = html;
+  });
+}
+
+function openConnectedNode(nodeId) {
+  const node = getTreeNode(nodeId);
+  if (!node) return;
+  const tab = document.getElementById('tab-'+node.section);
+  showTab(node.section, tab);
+  const card = document.querySelector('[data-node-id="'+nodeId+'"]');
+  if (card) {
+    card.classList.add('expanded');
+    card.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+}
 
 function renderEditorCardForm() {
   const container = document.getElementById('editor-card-form');
-  if (!container) return;
-
-  // Find the currently selected card definition
-  var selectedCard = null;
-  for (var gi = 0; gi < EDITOR_CARD_GROUPS.length; gi++) {
-    var group = EDITOR_CARD_GROUPS[gi];
-    for (var ci = 0; ci < group.cards.length; ci++) {
-      if (group.cards[ci].key === editorCardKey) {
-        selectedCard = group.cards[ci];
-        break;
-      }
-    }
-    if (selectedCard) break;
-  }
-
-  // Build left panel — card list
-  var listHtml = '';
-  EDITOR_CARD_GROUPS.forEach(function(group) {
-    listHtml += '<div style="color:var(--text3);font-size:11px;font-family:var(--mono);text-transform:uppercase;margin:8px 0 4px;padding:0 8px">' + group.sectionLabel + '</div>';
-    group.cards.forEach(function(card) {
-      var isSelected = card.key === editorCardKey;
-      var rowStyle = isSelected
-        ? 'display:block;padding:7px 10px;cursor:pointer;border-radius:4px;margin-bottom:2px;background:var(--bg3);border-left:3px solid var(--accent);font-size:12px;color:var(--text1)'
-        : 'display:block;padding:7px 10px;cursor:pointer;border-radius:4px;margin-bottom:2px;background:transparent;border-left:3px solid transparent;font-size:12px;color:var(--text2)';
-      listHtml += '<div onclick="editorSelectCard(\'' + card.key + '\',this)" style="' + rowStyle + '">' + card.label + '</div>';
+  if (!container || !activeTree) return;
+  if (!getTreeNode(editorCardKey) && activeTree.nodes.length) editorCardKey = activeTree.nodes[0].id;
+  const selected = getTreeNode(editorCardKey);
+  let listHtml = '<div class="editor-action-row" style="padding:0 7px"><button class="editor-action-btn" onclick="editorAddNode()">＋ 新增節點 / Add</button></div>';
+  [['net','Network'],['hw','Hardware'],['sw','Software']].forEach(function(group) {
+    const nodes = treeNodesInSection(group[0]);
+    listHtml += '<div style="color:var(--text3);font-size:11px;font-family:var(--mono);text-transform:uppercase;margin:8px 0 4px;padding:0 8px">'+group[1]+'</div>';
+    nodes.forEach(function(node,index) {
+      listHtml += '<div class="editor-card-row '+(node.id===editorCardKey?'active':'')+'">';
+      listHtml += '<div class="editor-card-name" onclick="editorSelectCard(\''+escHtml(node.id)+'\')">'+escHtml(node.title[lang] || node.id)+'</div>';
+      listHtml += '<button class="editor-mini-btn" title="Move up" '+(index===0?'disabled':'')+' onclick="editorMoveNode(\''+escHtml(node.id)+'\',-1)">▲</button>';
+      listHtml += '<button class="editor-mini-btn" title="Move down" '+(index===nodes.length-1?'disabled':'')+' onclick="editorMoveNode(\''+escHtml(node.id)+'\',1)">▼</button>';
+      listHtml += '<button class="editor-mini-btn" title="Delete" onclick="editorDeleteNode(\''+escHtml(node.id)+'\')">✕</button></div>';
     });
   });
-
-  // Build right panel — field form for selected card
-  var formHtml = '';
-  if (selectedCard) {
-    var inputStyle = 'width:100%;box-sizing:border-box;padding:5px 8px;background:var(--bg2);color:var(--text1);border:1px solid var(--border2);border-radius:4px;font-size:12px;font-family:var(--mono)';
-    var labelStyle = 'font-size:11px;color:var(--text3);font-family:var(--mono);margin-bottom:3px;display:block';
-    var fieldGroupStyle = 'margin-bottom:12px';
-
-    // String key fields
-    selectedCard.stringKeys.forEach(function(key) {
-      var zhVal = (I.zh[key] || '').replace(/'/g, '&#39;');
-      var enVal = (I.en[key] || '').replace(/'/g, '&#39;');
-      formHtml += '<div style="' + fieldGroupStyle + '">';
-      formHtml += '<div style="font-size:11px;font-family:var(--mono);color:var(--accent);margin-bottom:6px">' + key + '</div>';
-      formHtml += '<label style="' + labelStyle + '">zh</label>';
-      formHtml += '<input id="ecf-zh-' + key + '" type="text" value=\'' + zhVal + '\' oninput="editorUpdateCardField(\'' + key + '\',\'zh\',this.value)" style="' + inputStyle + ';margin-bottom:4px">';
-      formHtml += '<label style="' + labelStyle + '">en</label>';
-      formHtml += '<input id="ecf-en-' + key + '" type="text" value=\'' + enVal + '\' oninput="editorUpdateCardField(\'' + key + '\',\'en\',this.value)" style="' + inputStyle + '">';
-      formHtml += '</div>';
+  let formHtml = '<div style="color:var(--text3);font-size:12px;padding:8px">尚無節點 / No node selected</div>';
+  if (selected) {
+    formHtml = '<div style="font-size:12px;color:var(--accent);font-family:var(--mono);margin-bottom:10px">'+escHtml(selected.id)+'</div>';
+    formHtml += editorTextField('徽章 / Badge','badge',selected.badge);
+    formHtml += '<div class="editor-field"><label>分類 / Section</label><select class="editor-input" onchange="editorUpdateNodeBase(\'section\',this.value)">'+sectionOptions(selected.section)+'</select></div>';
+    formHtml += '<div class="editor-field"><label>顏色 / Color</label><select class="editor-input" onchange="editorUpdateNodeBase(\'color\',this.value)">'+colorOptions(selected.color)+'</select></div>';
+    formHtml += editorBiField('標題 / Title','title',selected.title);
+    formHtml += editorBiField('副標題 / Subtitle','sub',selected.sub);
+    formHtml += editorTextField('AI 問題代碼 / AI action key','actionKey',selected.actionKey);
+    formHtml += '<div class="editor-field"><label>深度排查 / Guide</label><select class="editor-input" onchange="editorUpdateNodeBase(\'guide\',this.value)">'+guideOptions(selected.guide)+'</select></div>';
+    formHtml += '<div style="font-size:11px;color:var(--accent);font-family:var(--mono);margin:14px 0 7px">內容群組 / Detail groups</div>';
+    selected.details.forEach(function(detail,index) {
+      formHtml += '<div class="editor-box">'+editorBiField('群組標題 / Group title','detailTitle:'+index,detail.title);
+      formHtml += editorBiArea('步驟（每行一項）/ Items','detailItems:'+index,detail.items);
+      formHtml += '<button class="editor-action-btn editor-danger-btn" onclick="editorDeleteDetail('+index+')">刪除此群組 / Delete group</button></div>';
     });
-
-    // Array key fields (textareas)
-    selectedCard.arrayKeys.forEach(function(key) {
-      var zhArr = Array.isArray(I.zh[key]) ? I.zh[key] : (I.zh[key] ? [I.zh[key]] : []);
-      var enArr = Array.isArray(I.en[key]) ? I.en[key] : (I.en[key] ? [I.en[key]] : []);
-      var zhVal = zhArr.join('\n').replace(/'/g, '&#39;');
-      var enVal = enArr.join('\n').replace(/'/g, '&#39;');
-      formHtml += '<div style="' + fieldGroupStyle + '">';
-      formHtml += '<div style="font-size:11px;font-family:var(--mono);color:var(--accent);margin-bottom:6px">' + key + ' <span style="color:var(--text3)">(array)</span></div>';
-      formHtml += '<label style="' + labelStyle + '">zh</label>';
-      formHtml += '<textarea id="ecf-zh-' + key + '" rows="3" oninput="editorUpdateCardSteps(\'' + key + '\',\'zh\',this.value)" style="' + inputStyle + ';resize:vertical;margin-bottom:4px">' + zhVal + '</textarea>';
-      formHtml += '<label style="' + labelStyle + '">en</label>';
-      formHtml += '<textarea id="ecf-en-' + key + '" rows="3" oninput="editorUpdateCardSteps(\'' + key + '\',\'en\',this.value)" style="' + inputStyle + ';resize:vertical">' + enVal + '</textarea>';
-      formHtml += '</div>';
+    formHtml += '<button class="editor-action-btn" onclick="editorAddDetail()">＋ 新增內容群組 / Add detail group</button>';
+    formHtml += '<div style="font-size:11px;color:var(--accent2);font-family:var(--mono);margin:16px 0 7px">節點連線 / Connections</div>';
+    const outgoing = activeTree.edges.filter(function(edge){return edge.from===selected.id;});
+    outgoing.forEach(function(edge) {
+      formHtml += '<div class="editor-box"><div class="editor-field"><label>目標節點 / Target</label><select class="editor-input" onchange="editorUpdateEdge(\''+escHtml(edge.id)+'\',\'to\',this.value)">'+targetOptions(selected.id,edge.to)+'</select></div>';
+      formHtml += editorBiField('連線標籤 / Label','edgeLabel:'+edge.id,edge.label);
+      formHtml += '<button class="editor-action-btn editor-danger-btn" onclick="editorDeleteEdge(\''+escHtml(edge.id)+'\')">刪除連線 / Delete connection</button></div>';
     });
+    formHtml += '<button class="editor-action-btn" onclick="editorAddEdge()">＋ 新增連線 / Add connection</button>';
   }
-
-  container.innerHTML =
-    '<div style="display:flex;gap:0;height:100%;overflow:hidden">' +
-      '<div style="width:35%;min-width:160px;overflow-y:auto;border-right:1px solid var(--border2);padding:8px 0;flex-shrink:0">' + listHtml + '</div>' +
-      '<div style="flex:1;overflow-y:auto;padding:12px 16px">' + formHtml + '</div>' +
-    '</div>';
+  container.innerHTML = '<div style="display:flex;height:100%;overflow:hidden"><div style="width:38%;min-width:190px;overflow-y:auto;border-right:1px solid var(--border2);padding:8px 0;flex-shrink:0">'+listHtml+'</div><div style="flex:1;overflow-y:auto;padding:12px 16px">'+formHtml+'</div></div>';
 }
 
-function editorSelectCard(key, btn) {
+function editorTextField(label, field, value) {
+  return '<div class="editor-field"><label>'+label+'</label><input class="editor-input" value="'+escHtml(value)+'" oninput="editorUpdateNodeBase(\''+field+'\',this.value)"></div>';
+}
+function editorBiField(label, field, values) {
+  return '<div class="editor-field"><label>'+label+' — zh</label><input class="editor-input" value="'+escHtml(values.zh)+'" oninput="editorUpdateNodeBi(\''+field+'\',\'zh\',this.value)"></div><div class="editor-field"><label>'+label+' — en</label><input class="editor-input" value="'+escHtml(values.en)+'" oninput="editorUpdateNodeBi(\''+field+'\',\'en\',this.value)"></div>';
+}
+function editorBiArea(label, field, values) {
+  return '<div class="editor-field"><label>'+label+' — zh</label><textarea rows="3" class="editor-input" oninput="editorUpdateNodeBi(\''+field+'\',\'zh\',this.value)">'+escHtml(values.zh.join('\n'))+'</textarea></div><div class="editor-field"><label>'+label+' — en</label><textarea rows="3" class="editor-input" oninput="editorUpdateNodeBi(\''+field+'\',\'en\',this.value)">'+escHtml(values.en.join('\n'))+'</textarea></div>';
+}
+function sectionOptions(value) {
+  return [['net','Network'],['hw','Hardware'],['sw','Software']].map(function(o){return '<option value="'+o[0]+'" '+(o[0]===value?'selected':'')+'>'+o[1]+'</option>';}).join('');
+}
+function colorOptions(value) {
+  return ['blue','amber','red','orange','teal','gray'].map(function(o){return '<option value="'+o+'" '+(o===value?'selected':'')+'>'+o+'</option>';}).join('');
+}
+function guideOptions(value) {
+  const options = [{id:'',label:'None'}];
+  Object.keys(activeGuides || {}).forEach(function(key) {
+    const guide = activeGuides[key];
+    options.push({id:key,label:(guide[lang] && guide[lang].title) || key});
+  });
+  return options.map(function(o){return '<option value="'+escHtml(o.id)+'" '+(o.id===value?'selected':'')+'>'+escHtml(o.label)+'</option>';}).join('');
+}
+function targetOptions(sourceId,value) {
+  return activeTree.nodes.filter(function(n){return n.id!==sourceId;}).map(function(n){return '<option value="'+escHtml(n.id)+'" '+(n.id===value?'selected':'')+'>'+escHtml(n.title[lang] || n.id)+'</option>';}).join('');
+}
+
+function editorSelectCard(key) {
   editorCardKey = key;
   renderEditorCardForm();
+  renderEditorPreview();
 }
-
-function editorUpdateCardField(key, lang, value) {
-  I[lang][key] = value;
-  applyLang();
-  applyImportData(buildExportData());
+function editorAddNode() {
+  const section = getTreeNode(editorCardKey) ? getTreeNode(editorCardKey).section : 'net';
+  const id = 'node_'+Date.now().toString(36);
+  const order = nextTreeOrder(section);
+  activeTree.nodes.push({id:id,section:section,order:order,badge:'NEW',color:'blue',title:{zh:'新節點',en:'New node'},sub:{zh:'',en:''},actionKey:'',guide:'',details:[]});
+  editorCardKey = id;
+  persistEditorData();
+  renderEditorCardForm();
 }
-
-function editorUpdateCardSteps(key, lang, rawText) {
-  var arr = rawText.split('\n').filter(function(s) { return s !== ''; });
-  I[lang][key] = arr;
-  applyLang();
-  applyImportData(buildExportData());
+function editorDeleteNode(id) {
+  const node = getTreeNode(id);
+  if (!node) return;
+  const name = node.title[lang] || id;
+  if (!confirm((lang==='zh'?'確認刪除節點「':'Delete node \"')+name+(lang==='zh'?'」及其所有連線？':'\" and all its connections?'))) return;
+  activeTree.nodes = activeTree.nodes.filter(function(n){return n.id!==id;});
+  activeTree.edges = activeTree.edges.filter(function(e){return e.from!==id && e.to!==id;});
+  editorCardKey = activeTree.nodes.length ? activeTree.nodes[0].id : '';
+  persistEditorData();
+  renderEditorCardForm();
+}
+function editorMoveNode(id,delta) {
+  const node = getTreeNode(id);
+  if (!node) return;
+  const nodes = treeNodesInSection(node.section);
+  const index = nodes.findIndex(function(n){return n.id===id;});
+  const target = nodes[index+delta];
+  if (!target) return;
+  const temp = node.order; node.order = target.order; target.order = temp;
+  persistEditorData();
+  renderEditorCardForm();
+}
+function editorUpdateNodeBase(field,value) {
+  const node = getTreeNode(editorCardKey);
+  if (!node) return;
+  node[field] = value;
+  if (field==='section') node.order = nextTreeOrder(value);
+  persistEditorData();
+  if (field==='section') renderEditorCardForm();
+}
+function editorUpdateNodeBi(field,langKey,value) {
+  const node = getTreeNode(editorCardKey);
+  if (!node) return;
+  if (field.indexOf('detailTitle:')===0) node.details[Number(field.split(':')[1])].title[langKey] = value;
+  else if (field.indexOf('detailItems:')===0) node.details[Number(field.split(':')[1])].items[langKey] = value.split('\n').filter(Boolean);
+  else if (field.indexOf('edgeLabel:')===0) {
+    const edge = activeTree.edges.find(function(e){return e.id===field.split(':')[1];});
+    if (edge) edge.label[langKey] = value;
+  } else node[field][langKey] = value;
+  persistEditorData();
+}
+function editorAddDetail() {
+  const node = getTreeNode(editorCardKey);
+  if (!node) return;
+  node.details.push({title:{zh:'',en:''},items:{zh:[],en:[]}});
+  persistEditorData(); renderEditorCardForm();
+}
+function editorDeleteDetail(index) {
+  const node = getTreeNode(editorCardKey);
+  if (!node) return;
+  node.details.splice(index,1);
+  persistEditorData(); renderEditorCardForm();
+}
+function editorAddEdge() {
+  const node = getTreeNode(editorCardKey);
+  const target = activeTree.nodes.find(function(n){return n.id!==editorCardKey;});
+  if (!node || !target) return;
+  activeTree.edges.push({id:'edge_'+Date.now().toString(36),from:node.id,to:target.id,label:{zh:'',en:''}});
+  persistEditorData(); renderEditorCardForm();
+}
+function editorUpdateEdge(id,field,value) {
+  const edge = activeTree.edges.find(function(e){return e.id===id;});
+  if (!edge) return;
+  edge[field]=value; persistEditorData();
+}
+function editorDeleteEdge(id) {
+  activeTree.edges = activeTree.edges.filter(function(e){return e.id!==id;});
+  persistEditorData(); renderEditorCardForm();
 }
 
 // ── Step List + Form (Plan 02) ────────────────────────────────────────────────
 function renderEditorStepList() {
   const guide = activeGuides[editorDevice];
-  if (!guide) return;
+  if (!guide) {
+    const listEl = document.getElementById('editor-step-list');
+    const formEl = document.getElementById('editor-step-form');
+    if (listEl) listEl.innerHTML = '<div style="padding:12px;color:var(--text3);font-size:12px">尚無 GUIDES Book / No GUIDES Book</div>';
+    if (formEl) formEl.innerHTML = '';
+    return;
+  }
   const steps = guide.steps;
   const L2 = lang === 'zh' ? 'zh' : 'en';
   let html = '';
@@ -1865,6 +2147,7 @@ function editorUpdateOutcomeStep(dir, value) {
 }
 
 function editorAddStep() {
+  if (!activeGuides[editorDevice]) return;
   const newStep = {
     zh: { q: '新步驟', desc: '' },
     en: { q: 'New Step', desc: '' },
@@ -2220,7 +2503,8 @@ function saveProviderSettings(){
 /*
  * JSON Export Schema (Phase 1 → Phase 2 import contract)
  *
- * Top-level: { version: 1, guides: { server, network, printer }, nodes: { zh, en } }
+ * Top-level v2: { version: 2, guides, nodes: { zh, en }, tree: { nodes: [], edges: [] } }
+ * Version 1 imports remain supported and are migrated from the legacy flat nodes object.
  *
  * Each guide tree:
  *   { zh: { title, device }, en: { title, device }, steps: [ stepObject, ... ] }
@@ -2237,7 +2521,7 @@ function saveProviderSettings(){
 function buildExportData() {
   const guidesData = typeof serializeGuides === 'function' ? serializeGuides() : null;
   const nodesData  = typeof serializeNodes  === 'function' ? serializeNodes()  : null;
-  return { version: 1, guides: guidesData, nodes: nodesData };
+  return { version: 2, guides: guidesData, nodes: nodesData, tree: deepCopy(activeTree) };
 }
 
 function serializeGuides() {
@@ -2322,8 +2606,11 @@ function handleImportFile(file) {
     let data;
     try { data = JSON.parse(e.target.result); }
     catch(err) { showImportFeedback(L().importErrJson, 'error'); return; }
-    if (data.version !== 1) { showImportFeedback(L().importErrVersion, 'error'); return; }
+    if (data.version !== 1 && data.version !== 2) { showImportFeedback(L().importErrVersion, 'error'); return; }
     if (!data.guides || !data.nodes || !data.nodes.zh || !data.nodes.en) {
+      showImportFeedback(L().importErrFields, 'error'); return;
+    }
+    if (data.version === 2 && (!data.tree || !Array.isArray(data.tree.nodes) || !Array.isArray(data.tree.edges))) {
       showImportFeedback(L().importErrFields, 'error'); return;
     }
     pendingImportData = data;
@@ -2388,8 +2675,14 @@ function applyImportData(data) {
     if (data.nodes.zh[k] !== undefined) I.zh[k] = data.nodes.zh[k];
     if (data.nodes.en[k] !== undefined) I.en[k] = data.nodes.en[k];
   });
+  activeTree = data.tree ? normalizeTree(data.tree) : createTreeFromLegacyI(I.zh, I.en);
   applyLang();
-  localStorage.setItem('it_import_data', JSON.stringify(data));
+  localStorage.setItem('it_import_data', JSON.stringify({
+    version: 2,
+    guides: serializeGuides(),
+    nodes: serializeNodes(),
+    tree: deepCopy(activeTree)
+  }));
   if (typeof editorMode !== 'undefined' && editorMode && typeof editorShowSaveOk === 'function') { editorShowSaveOk(); }
 }
 
@@ -2655,14 +2948,19 @@ const GUIDES = {
     ]
   }
 };
-activeGuides = GUIDES;
+const DEFAULT_GUIDES = deepCopy(GUIDES);
+activeGuides = deepCopy(DEFAULT_GUIDES);
+const DEFAULT_I_ZH = deepCopy(I.zh);
+const DEFAULT_I_EN = deepCopy(I.en);
+const DEFAULT_TREE = createTreeFromLegacyI(DEFAULT_I_ZH, DEFAULT_I_EN);
+activeTree = deepCopy(DEFAULT_TREE);
 
 (function restoreImportedData() {
   const saved = localStorage.getItem('it_import_data');
   if (!saved) return;
   let data;
   try { data = JSON.parse(saved); } catch(e) { return; }
-  if (!data || data.version !== 1 || !data.guides || !data.nodes || !data.nodes.zh || !data.nodes.en) return;
+  if (!data || (data.version !== 1 && data.version !== 2) || !data.guides || !data.nodes || !data.nodes.zh || !data.nodes.en) return;
   activeGuides = data.guides;
   const nodeKeys = [
     'nIpTitle','nIpSub','nDnsTitle','nDnsSub','nCctvTitle',
@@ -2688,22 +2986,16 @@ activeGuides = GUIDES;
     if (data.nodes.zh[k] !== undefined) I.zh[k] = data.nodes.zh[k];
     if (data.nodes.en[k] !== undefined) I.en[k] = data.nodes.en[k];
   });
+  activeTree = data.tree ? normalizeTree(data.tree) : createTreeFromLegacyI(I.zh, I.en);
   applyLang();
 })();
-
-// ── Editor Defaults Snapshot (captured after restoreImportedData runs) ────────
-// These preserve the built-in I.zh / I.en values so editorResetToDefaults() can restore them.
-// NOTE: restoreImportedData() may have mutated I.zh/I.en from localStorage above,
-// so this snapshot is intentionally placed AFTER that IIFE — it captures the
-// currently-active state. To restore originals, editorResetToDefaults sets
-// activeGuides = GUIDES and restores the node keys from these snapshots.
-const DEFAULT_I_ZH = Object.assign({}, I.zh);
-const DEFAULT_I_EN = Object.assign({}, I.en);
+applyLang();
 
 // ── Guide State ───────────────────────────────────────────────────────────────
 let guideState = { device: null, step: 0, history: [] };
 
 function startGuide(device) {
+  if (!activeGuides[device] || !activeGuides[device].steps || !activeGuides[device].steps.length) return;
   guideState = { device, step: 0, history: [] };
   document.getElementById('guideOverlay').classList.add('open');
   renderGuideStep();

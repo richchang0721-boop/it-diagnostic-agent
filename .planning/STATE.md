@@ -21,6 +21,10 @@ See: `.planning/PROJECT.md` (updated 2026-06-15)
 **Core value:** Non-developer IT staff can update all diagnostic content (guided steps and tree node cards, both zh and en) without touching code, and export the result as a versioned JSON file.
 **Current focus:** Milestone v1.0 complete — all 3 phases delivered and human-verified.
 
+**Post-v1 enhancement:** Dynamic decision-tree nodes and directed edges completed and browser-verified on 2026-06-23. Node cards now support add/delete/reorder, bilingual detail groups, and editable connections. JSON format upgraded to version 2 with version 1 import migration.
+
+**Dynamic GUIDES:** GUIDES Books now support add/delete/rename, bilingual metadata, arbitrary node linking, persistence, and safe reference cleanup. Browser-verified on 2026-06-23.
+
 ## Current Status
 
 | Phase | Status | Progress |
@@ -50,6 +54,8 @@ All three phases implemented and manually verified. Milestone v1.0 complete.
 
 **Completed:** Phase 3 — Form-based Editor UI — all 5 plans executed and human-verified on 2026-06-16.
 **Milestone v1.0 complete.**
+
+**Latest:** Dynamic tree enhancement implemented and regression-tested on 2026-06-23. Existing bilingual UI, Runbook mode, guided diagnosis, persistence, and editor loading passed browser checks with no console errors.
 
 ---
 

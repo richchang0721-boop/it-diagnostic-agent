@@ -60,6 +60,8 @@ In editor mode, the main view switches to an editor on the left + live preview o
 
 ### GUIDES Step Editing
 
+- **Add, delete, and rename GUIDES Books**, no longer limited to server, network, and printer
+- Customize bilingual Book titles and device labels
 - **Add / delete / reorder** steps (▲▼ move up/down)
 - Edit each step's question, description, and technical details in both zh and en
 - **Routing via dropdown** (go to next step / jump to a specific step / show result) — prevents typos
@@ -67,8 +69,24 @@ In editor mode, the main view switches to an editor on the left + live preview o
 
 ### Node Card Editing
 
-- Edit card title, description, and step lists (both languages)
+- **Add, delete, and reorder** Network / Hardware / Software nodes
+- Edit badges, colors, titles, descriptions, and step lists in both languages
+- Add or remove detail groups for cards with multiple troubleshooting sections
+- Create **directed connections** between nodes with bilingual labels
+- Link any node to any GUIDES Book
+- Click a connection in the main decision tree to jump to its target node
 - Reflected instantly in the preview pane
+
+### Linking a Decision-Tree Node to a GUIDES Book
+
+1. Click **Editor** in the top-right corner.
+2. Open **GUIDES Editor** and create or select a Book. Set its bilingual title and edit its steps.
+3. Switch to **Node Cards** and select the decision-tree node from the left-hand list.
+4. In the right-hand form, find the **Deep Diagnosis / Guide** dropdown and select the target GUIDES Book.
+5. The change is saved automatically. Exit editor mode and expand the node to see the **🔍 Deep Diagnosis** button.
+6. Click the button to begin at the first step of the selected Book.
+
+> Linking a node to a GUIDES Book is different from creating a directed node connection: the former starts a guided diagnosis workflow, while the latter navigates to another tree node.
 
 ### Live Preview
 
@@ -81,7 +99,7 @@ In editor mode, the main view switches to an editor on the left + live preview o
 - All edits **auto-save** to browser localStorage — survive page refresh
 - **Deleting steps** requires confirmation (destructive action)
 - **"Reset to Defaults"** button: one-click clear all custom content and restore the original
-- Editor content can be **exported as versioned JSON** for backup or sharing
+- Editor content can be **exported as versioned JSON** for backup or sharing (current format: version 2; version 1 imports remain supported)
 
 ### Export / Import (Settings → Data tab)
 
